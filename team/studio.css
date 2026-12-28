@@ -40,3 +40,9 @@ footer{flex-wrap:wrap;gap:9px}footer button{padding:7px 12px;font-size:.94rem}#p
 #panel .route small{font-size:.91rem;color:#48616e}
 #panel .route .enabled{color:#096553;font-weight:600}
 header{flex-wrap:wrap}
+#connection:not([hidden]){display:flex;align-items:center;gap:12px;padding:11px 15px;background:#e1f7ef;border:1px solid #9cd6c2;border-radius:12px;color:#0c5045;flex-wrap:wrap}
+#connection span{flex:1;min-width:160px;font-size:.88rem}
+#connection button{background:#134353;color:white;border:none}
+#projectTypes{color:#a7edda}
+.paper mark, #panel pre{overflow-wrap:anywhere}
+#panel .privateResult{white-space:pre-wrap;background:#fdf7e8;border:1px solid #f1deaa;padding:16px;line-height:1.65}

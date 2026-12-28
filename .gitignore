@@ -82,3 +82,15 @@
 !test/company.test.cjs
 !docs/COMPANY.md
 !scripts/company-kit.cjs
+!team/project.js
+!test/project.test.cjs
+!test/claude.test.cjs
+!test/claude-flow.cjs
+!claude/
+!claude/manifest.json
+!claude/server.cjs
+!claude/bridge.cjs
+!claude/workflow.cjs
+!scripts/claude.cjs
+!docs/CLAUDE.md
+!company/compat.cjs

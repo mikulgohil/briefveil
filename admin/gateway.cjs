@@ -3,7 +3,7 @@
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const Trust=require('../team/trust.js'),{must,digest}=Trust;
 const guide=require('../team/review.js').guide;
-const tokens=/\[(?:ORG|PERSON|PROJECT|AMOUNT|RATE|PERIOD|NUMBER|CONTACT|PLACE|PRIVATE)_\d{2,4}\]/g;
+const tokens=/\[(?:ORG|PERSON|PROJECT|AMOUNT|RATE|PERIOD|NUMBER|CONTACT|PLACE|PRIVATE)_(?:\d{2,4}|P[A-F0-9]{24})\]/g;
 const codeValid=s=>typeof s==='string'&&/^[A-Za-z0-9_-]{2,40}$/.test(s);
 const read=name=>{
  must(typeof name==='string'&&fs.statSync(name).size<=400000,'Expected a small certificate or request.');

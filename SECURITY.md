@@ -1,6 +1,12 @@
 # Security and privacy
 
-BriefVeil 2.1 is a private, pre-production pilot. Use only fictional data. The app has not undergone independent security assessment. Keep external API sending disabled.
+BriefVeil 3.0 is a private, pre-production pilot. Use only fictional data. The app has not undergone independent security assessment. Keep external API sending disabled.
+
+## Project sharing in 3.0
+
+The [Claude Desktop pilot](docs/CLAUDE.md) adds encrypted per-recipient policy copies with shared project material. An unlocked workspace carries a reversible mapping and key. Never post these files or their contents to a provider. Use independent passphrases, protect recipients and rotate project keys after membership changes. Reusing labels enables correlation within a project.
+
+A local browser window handles files and PM approval. The extension checks the registered certificate before releasing the approved masked task, and accepts a masked response for local review. Only the standalone page has all connections disabled. The extension page connects to a temporary local HTTP origin. Protect the browser, extension settings, enrollment state, Node runtime, loopback session and device separately. Do not rely on this workflow to intercept arbitrary messages, uploads or tool calls.
 
 ## What people must check
 

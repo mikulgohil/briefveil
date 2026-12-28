@@ -44,5 +44,5 @@ fs.writeFileSync(path.join(out,gz),zlib.gzipSync(html,{level:9}));
 console.log('Built',filename,html.length,'characters');
 }
 write('windows',scripts,'BriefVeil.html','quick.gz');
-write('team',[...scripts.slice(0,6),clean(vendor('pptxgenjs/dist/pptxgen.min.js')),...['trust','language','formats','review','studio'].map(s=>read('team/'+s+'.js'))],'BriefVeil-Team.html','app.gz');
+write('team',[...scripts.slice(0,6),clean(vendor('pptxgenjs/dist/pptxgen.min.js')),...['trust','language','formats','review','project','studio'].map(s=>read('team/'+s+'.js'))],'BriefVeil-Team.html','app.gz');
 fs.copyFileSync('windows/main.go',path.join(out,'main.go'));

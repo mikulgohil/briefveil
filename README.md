@@ -1,13 +1,21 @@
-# BriefVeil 2.1 · Company pilot
+# BriefVeil 3.0 · Company pilot
 
 **Review a document on your own computer before deciding whether any part of it can go to an AI service.** BriefVeil replaces names, project terms and financial figures with consistent placeholders. A reviewer can check the wording against the original, approve a copy and verify the exported files.
 
-[Claude and Codex setup](docs/COMPANY.md) · [Try the fictional example](#try-the-fictional-example) · [Team guide](TEAM-GUIDE.md) · [Build from source](docs/DEVELOPMENT.md) · [Security and privacy](SECURITY.md) · [Pilot checklist](docs/PILOT.md)
+[Claude Desktop setup](docs/CLAUDE.md) · [Company deployment](docs/COMPANY.md) · [Try the fictional example](#try-the-fictional-example) · [Team guide](TEAM-GUIDE.md) · [Build from source](docs/DEVELOPMENT.md) · [Security and privacy](SECURITY.md) · [Pilot checklist](docs/PILOT.md)
 
 ![A fictional statement about Cedar Bay Bank becomes a masked draft with the organization, amount and rate replaced.](docs/review.svg)
 
 > [!IMPORTANT]
 > **Private pilot · fictional data only.** A name can disappear while the event still identifies the client. A masked financial result can remain confidential. Follow the client agreement and company policy, including any ban on AI use. No external service is required for local review.
+
+## What changed in 3.0
+
+**Try the same project on two devices.** Open **Project tokens → Try two employees** to compare fictional aliases and amounts locally. Issuing a signed project creates a shared token key. Separate encrypted employee copies reproduce its labels independently. A new project or rotated key changes them.
+
+**Use Claude Desktop without the clipboard.** The private desktop extension opens a local review window. The employee unlocks a single encrypted PM handoff and authorizes the masked prompt. Claude can return a draft directly to that window. Restoration happens locally for compatible tasks when policy permits. Ordinary chat and file uploads are outside this workflow.
+
+[Set up the extension and run a three-person pilot](docs/CLAUDE.md). The packaged server was tested through its standard input and output with simulated browser and Claude interactions. Real account, network policy, browser, Windows and distribution checks remain open.
 
 ## Try the fictional example
 
@@ -70,7 +78,9 @@ flowchart TD
     E -->|Signed policy only| G[Masked request file]
     G -.->|Separate tool and explicit authorization| H[Approved API]
     E -->|Signed handoff| I[Application pass]
-    I --> J[Claude Enterprise checker]
+    I --> J[Local Claude Desktop review]
+    J --> L[Approved masked task]
+    L --> M[Local response checks]
     I --> K[Isolated Claude Code or Codex folder]
 ```
 
@@ -90,6 +100,7 @@ npm test
 npm run build:company
 npm install --ignore-scripts --no-audit --no-fund
 npm run build
+npm run build:claude
 ```
 
 Open **`.build/portable/BriefVeil-Team.html`** in Safari or Edge. Start with the built-in fictional batch. No API key, login to an AI service or local server is needed. The older `Project-Brain-Masking.html` is a separate prototype.
@@ -98,7 +109,7 @@ For desktop builds, offline inputs, dependency checks and the optional extension
 
 ## Pilot status
 
-The pilot passed **50 automated tests** and a simulated browser workflow with **seven fictional files**. Separate readers checked the resulting documents and file hashes. The macOS app is locally signed. The Windows x64 and ARM64 executables were cross-compiled and inspected.
+The pilot passed **63 automated tests** and a simulated browser workflow with **seven fictional files**. Separate readers checked the resulting documents and file hashes. The macOS app is locally signed. The Windows x64 and ARM64 executables were cross-compiled and inspected.
 
 Apple Vision failed one native command-line OCR case. Team's bundled OCR read the same scan. Real Windows use, full browser testing, extension behavior, model accuracy on representative data and an independent security assessment remain open. Track these in the [pilot checklist](docs/PILOT.md).
 

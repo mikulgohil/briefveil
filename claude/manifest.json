@@ -1,0 +1,40 @@
+{
+  "manifest_version": "0.3",
+  "name": "briefveil",
+  "display_name": "BriefVeil · Private review",
+  "version": "3.0.0",
+  "description": "Review documents locally, provide an approved masked task and return the draft for local checks. Uses a built-in fictional example until IT configures a project.",
+  "author": {"name": "BriefVeil"},
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.cjs",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/server/index.cjs"],
+      "env": {
+        "BV_STATE": "${user_config.state}",
+        "BV_PIN": "${user_config.pin}"
+      }
+    }
+  },
+  "user_config": {
+    "state": {
+      "type": "directory",
+      "title": "Enrolled device state",
+      "description": "IT-managed state directory for exactly one project. Leave both options blank for the fictional example.",
+      "required": false
+    },
+    "pin": {
+      "type": "string",
+      "title": "Administrator fingerprint",
+      "description": "64 lowercase hexadecimal characters, verified independently. No passwords or project keys.",
+      "required": false
+    }
+  },
+  "tools": [
+    {"name":"briefveil_start","description":"Open the local review window"},
+    {"name":"briefveil_collect","description":"Receive a PM-approved masked task"},
+    {"name":"briefveil_return","description":"Return a draft for local validation"}
+  ],
+  "compatibility": {"platforms":["darwin","win32"],"runtimes":{"node":">=20.0.0"}}
+}

@@ -7,7 +7,7 @@
    if(s.length>32000)return true;
    if(/(?:-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE|gh[opurs]_|github_pat_|sk-ant-|AKIA[A-Z0-9]|xox[baps]-|\.bv(?:key|ault|pass|policy|request)|\.env\b|client.secret|api.key|unpublished|embargo|internal only|confidential)/iu.test(s.normalize('NFKC')))return true;
    try{
-     const clean=s.replace(/\[(?:PERSON|ORG|PLACE|PROJECT|NUMBER|CONTACT|AMOUNT|RATE|PERIOD|PRIVATE)_\d{2,4}\]/g,' ');
+     const clean=s.replace(/\[(?:PERSON|ORG|PLACE|PROJECT|NUMBER|CONTACT|AMOUNT|RATE|PERIOD|PRIVATE)_(?:\d{2,4}|P[A-F0-9]{24})\]/g,' ');
      if(!clean.trim())return false;
      const result=Masking.scan(clean,[],false,LocalNames.detect(clean));
      return !!(result.alert || result.rows.length) || /confidential|embargo|unpublished|internal only|سري|गोपनीय|ગોપનીય/i.test(clean)

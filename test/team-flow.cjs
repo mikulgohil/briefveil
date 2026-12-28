@@ -27,6 +27,11 @@ module.exports=async ({blocks,env,run,w,d,$,out,fixtures,canvas})=>{
    $('panel').querySelector('button').click();await wait('Use with AI');
  }
  $('cancel').click();console.log('PASS all three offline staff walkthroughs and local restoration');
+ $('projectTypes').click();Array.from($('panel').querySelectorAll('button')).find(b=>b.textContent==='Try two employees').click();
+ for(let i=0;i<150&&$('panel').querySelectorAll('pre').length!==3;i++)await new Promise(resolve=>setTimeout(resolve,25));
+ const labels=Array.from($('panel').querySelectorAll('pre'),el=>el.textContent);
+ assert.equal(labels.length,3,error());assert.equal(labels[0],labels[1]);assert.notEqual(labels[1],labels[2]);$('cancel').click();
+ console.log('PASS staff token comparison example');
  $('writer').click();$('panel').querySelector('input').checked=true;$('apply').click();
  await new Promise(resolve=>setTimeout(resolve,20));assert.match(error(),/No ready local model/);$('cancel').click();
  $('omit').click();assert.ok($('panel').querySelector('pre').textContent.includes('Cedar Bay'));$('cancel').click();

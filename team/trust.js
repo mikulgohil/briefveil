@@ -79,20 +79,25 @@ const Trust=(()=>{
    must(b?.purpose==='briefveil-policy-v2' && typeof b.code==='string' && /^[A-Z0-9_-]{2,40}$/i.test(b.code) && Number.isSafeInteger(b.version) && b.version>0,'Provide a short project code and a positive policy revision.');
    must(Number.isSafeInteger(b.until) && b.until>Date.now(),'The client policy has expired.');
    must(b.reviewer?.role==='reviewer' && b.reviewer.version===2 && bytes(b.reviewer.point).length===65,'Choose the PM public key.');
+   if(b.projectHash!==undefined)must(b.access&&/^[a-f0-9]{64}$/.test(b.projectHash),'Invalid project binding.');
    if(b.access!==undefined){
      must(b.access&&Object.keys(b.access).length===3&&Object.keys(channels).every(c=>Object.hasOwn(b.access,c)&&Object.hasOwn(modes,b.access[c])),'Invalid company policy.');
      must(typeof b.department==='string'&&/^[A-Za-z0-9_-]{2,40}$/.test(b.department),'Use a short department code.');
-     must(b.filters&&typeof b.filters.salt==='string'&&Array.isArray(b.filters.items)&&b.filters.items.length<=90&&b.filters.items.every(t=>Number.isInteger(t.length)&&t.length>0&&t.length<=4096&&/^[a-f0-9]{64}$/.test(t.hash)),'Invalid policy filters.');
+     must(b.filters&&typeof b.filters.salt==='string'&&Array.isArray(b.filters.items)&&b.filters.items.length<=95&&b.filters.items.every(t=>Number.isInteger(t.length)&&t.length>0&&t.length<=4096&&/^[a-f0-9]{64}$/.test(t.hash)),'Invalid policy filters.');
      must(typeof b.localWriter==='boolean','Choose whether local writing is permitted.');
    }
    must(b.models && Object.entries(b.models).every(([p,m])=>allowedNames.includes(p) && typeof m==='string' && /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(m)),'Enter an allowed API model ID or leave the field blank.');
  }
  async function issue(options,rules,secret,pass){
    const body={purpose:'briefveil-policy-v2',code:options.code,version:options.version,until:options.until,reviewer:options.reviewer,models:options.models,rulesHash:await digest(rules)};
+   if(options.project){
+     must(bytes(options.project).length===32,'Use a new project key.');
+     body.projectHash=await digest(['BriefVeil/3',body.code,options.department,options.project]);
+   }
    if(options.access!==undefined){
      // The distributed certificate omits the original client phrases.
      const salt=bin(rand(16)),items=[];
-     for(const value of new Set([...rules.terms,...rules.blocked])){
+     for(const value of new Set([...rules.terms,...rules.blocked,...(rules.aliases||[]).flat()])){
        const s=value.normalize('NFKC').toLowerCase().replace(/\s+/gu,' ').trim();
        items.push({length:s.length,hash:await digest([salt,s])})
      }
@@ -101,12 +106,15 @@ const Trust=(()=>{
    policyFields(body);
    const cert=await sign(secret,pass,'admin',body);
    must(cert.pub.point!==body.reviewer.point,'Admin and reviewer must have separate keys.');
-   return {cert,rules}
+   return {cert,rules,...(options.project?{project:options.project}:{})}
  }
  async function verifyPolicy(policy,pin){
    must(pin && pin.toLowerCase()===await digest(policy.cert.pub),'The administrator fingerprint is different. Confirm it independently.');
    const body=await verify(policy.cert,'admin',policy.cert.pub);
    policyFields(body);
+   if(body.projectHash||policy.project){
+     must(typeof policy.project==='string'&&bytes(policy.project).length===32&&body.projectHash===await digest(['BriefVeil/3',body.code,body.department,policy.project]),'This project key does not match the signed rules.');
+   }
    must(body.rulesHash===await digest(policy.rules),'Client rules changed since signing.');
    must(body.reviewer.point!==policy.cert.pub.point,'Reviewer must be distinct.');
    return body
@@ -126,6 +134,6 @@ const Trust=(()=>{
    must(permitted(b,release),'Destination not authorized.');
    return b
  }
- return {stable,digest,bin,bytes,lock,unlock,makeIdentity,sign,verify,issue,verifyPolicy,approve,validateRelease,must,policyFields,allowedNames,channels,modes,access}
+ return {newProject:()=>bin(rand(32)),stable,digest,bin,bytes,lock,unlock,makeIdentity,sign,verify,issue,verifyPolicy,approve,validateRelease,must,policyFields,allowedNames,channels,modes,access}
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=Trust;

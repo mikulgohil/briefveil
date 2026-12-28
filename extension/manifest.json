@@ -1,7 +1,7 @@
 {
   "manifest_version":3,
   "name":"BriefVeil Paste Guard",
-  "version":"2.1.0",
+  "version":"3.0.0",
   "description":"Checks pastes, drops and common send gestures locally on supported chat pages. No server or tracking.",
   "content_scripts":[{
     "matches":["https://chatgpt.com/*","https://chat.openai.com/*","https://claude.ai/*","https://gemini.google.com/*"],

@@ -3,7 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypt
 const T=require('../team/trust.js'),Review=require('../team/review.js');
 const Masking=require('../src/mask.js'),Names=require('../team/language.js');
 const {must}=T;
-const tokens=/\[(?:ORG|PERSON|PROJECT|AMOUNT|RATE|PERIOD|NUMBER|CONTACT|PLACE|PRIVATE)_\d{2,4}\]/g;
+const tokens=/\[(?:ORG|PERSON|PROJECT|AMOUNT|RATE|PERIOD|NUMBER|CONTACT|PLACE|PRIVATE)_(?:\d{2,4}|P[A-F0-9]{24})\]/g;
 const limit=1024*1024;
 const normalize=s=>s.normalize('NFKC').toLowerCase().replace(/\s+/gu,' ').trim();
 const digest=s=>crypto.createHash('sha256').update(s).digest('hex');
@@ -69,7 +69,7 @@ function scan(text,body,kind='prompt',budget=quota()){
 }
 const reasonCodes=new Set(['ok','client','limit','empty','control','credential','restricted','private-file','contact','financial','figure','approval','identity','policy','tool','workspace','upload','input','signature','tenant','replay','group','format','revoked','unavailable']);
 const names=new Set(['claude','claudeCode','codex','enterprise','policy']);
-const events=new Set(['UserPromptSubmit','PreToolUse','PostToolUse','prompt','tool_call','file','register','stage','enroll','revoke','unknown']);
+const events=new Set(['UserPromptSubmit','PreToolUse','PostToolUse','prompt','tool_call','file','register','stage','desktopApproval','desktopRelease','desktopReturn','enroll','revoke','unknown']);
 function audit(home,channel,event,reason,version){
   const entry={time:new Date().toISOString(),channel:names.has(channel)?channel:'policy',event:events.has(event)?event:'unknown',decision:reason?'deny':'allow',reason:reasonCodes.has(reason)?reason:reason?'policy':'ok',revision:Number.isSafeInteger(version)?version:0};
   const log=path.join(home,'decisions.jsonl');

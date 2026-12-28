@@ -1,8 +1,12 @@
-# BriefVeil 2.1 · Company pilot
+# BriefVeil 3.0 · Company pilot
 
 Private Mac and Windows pilot · 28 December 2026
 
 **Use the fictional examples only.** Client authorization, an independent security review and testing on managed devices are still needed. A masked paragraph can identify a company through its business, timing, geography or an unusual event. Keep unpublished results and client materials out of external AI services under the current restriction.
+
+## New in 3.0
+
+Start with **Project tokens → Try two employees** to compare protected values without an account. To transfer a PM-approved draft and receive the response without using the clipboard, see [Claude Desktop and shared projects](docs/CLAUDE.md). The extension is a separate install. Never attach original documents or encrypted projects to a Claude conversation.
 
 ## Try a Claude or Codex example
 
@@ -89,7 +93,7 @@ Only the explicit **send** command can transmit text. It requires BRIEFVEIL_ENAB
 
 ## Verification and rollout
 
-Local checks covered 50 automated tests, seven fictional input files, signed and unsigned approvals, output readback, separate Office and PDF readers, simulated paste/drop and three simulated provider transports. Both Windows executable architectures and their embedded Team files were inspected. The Mac app uses a local ad hoc signature. The individual native test reported 24 passed checks and one Apple Vision OCR failure in the command-line environment. Team's bundled OCR read the same scan and the two screenshots.
+Local checks covered 63 automated tests, seven fictional input files, signed and unsigned approvals, output readback, separate Office and PDF readers, simulated paste/drop and three simulated provider transports. Both Windows executable architectures and their embedded Team files were inspected. The Mac app uses a local ad hoc signature. The individual native test reported 24 passed checks and one Apple Vision OCR failure in the command-line environment. Team's bundled OCR read the same scan and the two screenshots.
 
 Still required before real client use are Windows device testing, full Safari and Edge interaction and save-dialog tests, a live extension review in a managed test profile, multilingual evaluation with independently labeled examples, network monitoring, key handling review, code signing, signed update delivery and an independent privacy and security assessment. No live API testing or deployment was performed. Use a separate approval process before any external transport.
 

@@ -48,6 +48,17 @@ To inspect a Mac build, use `codesign --verify --strict --verbose=2 .build/Brief
 
 The administrator CLI runs directly with Node 24. Use `node admin/gateway.cjs status` only after a test registry has been initialized. See [policy administration](../TEAM-GUIDE.md#optional-tools-kit). No registry or secret is included.
 
+### Claude Desktop build
+
+The extension uses pinned MCP server and core packages, Zod and esbuild. Install development dependencies with npm as above. Use a clean test checkout and review dependencies before running. The offline document runtime inputs do not supply the SDK or esbuild.
+
+~~~sh
+npm run build:claude
+node company/compat.cjs
+~~~
+
+The build writes `.build/claude/BriefVeil-3.mcpb` with the MCP server, local review page and third-party notices. The SDK is bundled into the JavaScript entry point. Keep generated packages and signed test artifacts out of Git. Run `npm run test:claude` after installing the optional harness dependencies below. It exercises the packaged extension in a child process with synthetic records. On a test computer that allows loopback, `npm run test:claude -- --loopback` uses an actual temporary local HTTP listener while continuing to simulate the browser and Claude. Complete the managed acceptance checks in [CLAUDE.md](CLAUDE.md).
+
 ## 4. Document checks
 
 For the optional harness, use an isolated development checkout. Besides the build packages, the tested setup used happy-dom 18.0.1, @napi-rs/canvas 0.1.100 and xml-js 1.6.11. The harness runs the generated interface in a simulated environment with fictional fixtures. Only run it against these generated test files.
@@ -75,6 +86,7 @@ The fixture scripts use a macOS Arial font. Native Mac tests additionally use `b
 | [windows](../windows) | Portable bundler, individual editor and Windows launcher |
 | [mac](../mac) | SwiftUI individual editor, Apple frameworks and Team launch button |
 | [admin](../admin) | Optional local certificate registry and controlled API adapters |
+| [claude](../claude) | Local desktop extension, approved text only, no model file paths |
 | [company](../company) | [Company setup](COMPANY.md), staging, local hook CLI, Claude Enterprise verifier and reporting |
 | [extension](../extension) | Manifest V3 paste, drop, file and common send checks |
 | [test](../test) | Unit tests, synthetic inputs and independent verification |

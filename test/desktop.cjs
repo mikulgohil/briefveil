@@ -4,7 +4,7 @@ const w=new Window({settings:{disableJavaScriptEvaluation:true,disableJavaScript
 const out=path.resolve('.build/portable'),fixtures=process.argv[2]||'.build/fixtures';
 const team=process.argv.includes('--team');
 const source=fs.readFileSync(out+(team?'/BriefVeil-Team.html':'/BriefVeil.html'),'utf8'),blocks=Array.from(source.matchAll(/<script>([\s\S]*?)<\/script>/g),m=>m[1]);
-assert.equal(blocks.length,team?12:7);
+assert.equal(blocks.length,team?13:7);
 for(const block of blocks)assert.ok(source.includes('sha256-'+crypto.createHash('sha256').update(block).digest('base64')));
 assert.ok(source.includes("connect-src 'none'"));
 d.write(source.slice(0,source.indexOf('<script>'))+'</body></html>');

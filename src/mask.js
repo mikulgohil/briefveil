@@ -138,6 +138,8 @@ const Masking = (() => {
     const values=new Map(), counts=new Map(), rows=[], parts=[];
     let pos=0;
     for(const span of spans) {
+      const override=batch?.names?.get(span.value.normalize('NFKC').toLowerCase().replace(/\s+/gu,' ').trim());
+      if(override)span.type='ORG';
       const key=span.type+'\n'+span.value;
       if(!values.has(key)){
         const pool=batch||{counts,ids:new Map()};
@@ -147,7 +149,9 @@ const Masking = (() => {
           if(n>9999)throw Error('Too many distinct values for this batch.');
           pool.counts.set(span.type,n);pool.ids.set(key,n);
         }
-        const row={value:span.value,type:span.type,token:'['+span.type+'_'+String(n).padStart(2,'0')+']',uses:0};
+        const label=pool.labels?pool.labels.get(key):String(n).padStart(2,'0');
+        if(!label)throw Error('Project token unavailable. Rescan the document.');
+        const row={value:span.value,type:span.type,token:'['+span.type+'_'+label+']',uses:0};
         values.set(key,row);
         rows.push(row);
       }
@@ -166,7 +170,7 @@ const Masking = (() => {
     const normalize=s=>s.normalize('NFKC').toLowerCase().replace(/\s+/gu,' ').trim();
     const literals=[...new Set([...rows.map(r=>r.value), ...custom].map(normalize))]
       .filter(v=>v && !/\p{N}/u.test(v));
-    const bare=s=>normalize(s.replace(/\[[A-Z]+_\d{2,4}\]/g,'\u0000'));
+    const bare=s=>normalize(s.replace(/\[[A-Z]+_(?:\d{2,4}|P[A-F0-9]{24})\]/g,'\u0000'));
     const word=c=>!!c && /[\p{L}\p{M}\p{N}]/u.test(c);
     function checkLeaks(reply) {
       const raw=bare(reply);
@@ -191,7 +195,7 @@ const Masking = (() => {
     function validate(reply,summary=false){
       if(!summary){ restore(reply);return; }
       if(!reply.trim() || invalid.test(reply))throw Error('Invalid summary.');
-      const rest=reply.replace(/\[[A-Z]+_\d{2,4}\]/g,'');
+      const rest=reply.replace(/\[[A-Z]+_(?:\d{2,4}|P[A-F0-9]{24})\]/g,'');
       if(/[\[\]\p{N}]/u.test(rest.normalize('NFKC')) || restricted.test(rest))
         throw Error('The summary contains an unexpected number or restricted content.');
       checkLeaks(reply);
@@ -205,7 +209,7 @@ const Masking = (() => {
         if(/[\[\]\p{N}]/u.test(s.normalize('NFKC'))||restricted.test(s.normalize('NFKC')))throw Error('Unexpected brackets, numbers or restricted content. Keep the original placeholders.');
         parsed.push({raw:s});
       }
-      for(const match of reply.matchAll(/\[[A-Z]+_\d{2,4}\]/g)){
+      for(const match of reply.matchAll(/\[[A-Z]+_(?:\d{2,4}|P[A-F0-9]{24})\]/g)){
         plain(reply.slice(cursor,match.index));
         const expected=tokens[index++];
         if(!expected||expected.token!==match[0]) throw Error('A placeholder changed or moved. Keep every placeholder in its original order.');

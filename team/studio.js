@@ -34,7 +34,7 @@
    $('problem').textContent='';$('apply').textContent=yes||'';$('apply').hidden=!yes;$('apply').disabled=false;
    action=fn||null;if(!$('dialog').open)$('dialog').showModal();expire()
  }
- const dismiss=()=>{abort?.abort();close()};
+ const dismiss=()=>{if(link?.sent&&!link.closed)retire();abort?.abort();close()};
  on('cancel',dismiss);$('dialog').oncancel=e=>{e.preventDefault();dismiss()};
  on('apply',async()=>{
    if(!action)return;
@@ -58,11 +58,13 @@
    close()
  }
  function clear(message){
+   if(link?.sent)retire();
    reset();sample=false;rows=[];idx=0;profile=starter();policy=null;pin='';preparer='';extra=[];clearTimeout(timeout);
    render();status(typeof message==='string'?message:'Workspace cleared. Previously saved files and system clipboard are separate.')
  }
- function rebuild(docs,terms=extra,rule=profile){
-   const next=T.group(docs,rule,terms);reset();rows=next;extra=terms;profile=rule;idx=Math.max(0,Math.min(idx,rows.length-1));
+ async function rebuild(docs,terms=extra,rule=profile){
+   const valid=stamp();
+   const next=policy?.project?await ProjectTokens.prepare(docs,policy,pin,terms):T.group(docs,rule,terms);valid();reset();rows=next;extra=terms;profile=rule;idx=Math.max(0,Math.min(idx,rows.length-1));
    render();expire()
  }
  const originals=()=>rows.map(r=>r.doc);
@@ -82,6 +84,7 @@
  }
  function metrics(){
    $('client').textContent=profile.label+(policy?' · v'+policy.cert.body.version:' · pilot');
+   $('projectTypes').firstChild.textContent=policy?.project?'Shared tokens · '+policy.cert.body.projectHash.slice(0,8):'Project tokens';
    $('files').replaceChildren();
    rows.forEach((r,i)=>{
      const b=button('',()=>{idx=i;editing=false;render()});
@@ -149,13 +152,13 @@
    const add=kind==='add',fresh=kind==='new',box=area(add?[...extra,...(selected?[selected]:[])].join('\n'):fresh?'':row().doc.text);
    box.maxLength=add?12000:100000;
    const message=add?'One private phrase per line. Terms apply to every file for this client.':'Use fictional data. Editing replaces the source with plain text.';
-   modal(add?'Mask phrases across this batch':fresh?(sample?'Replace sample with your text':'Add text'):'Edit extracted text',[info(message),box,warn('This rebuilds the shared mapping and clears every draft and review check in this batch.')],'Run review',()=>{
+   modal(add?'Mask phrases across this batch':fresh?(sample?'Replace sample with your text':'Add text'):'Edit extracted text',[info(message),box,warn('This rebuilds the shared mapping and clears every draft and review check in this batch.')],'Run review',async()=>{
      const docs=fresh&&sample?[]:originals();
-     if(add)rebuild(docs,readLines(box.value));
+     if(add)await rebuild(docs,readLines(box.value));
      else{
        const item={text:box.value,ext:'txt',note:'Entered text · Verify the new wording.'};
        if(fresh)docs.push(item);else docs[idx]=item;
-       if(fresh&&sample){rebuild(docs,[],starter());sample=false}else rebuild(docs);if(fresh){idx=rows.length-1;render()}
+       if(fresh&&sample){await rebuild(docs,[],starter());sample=false}else await rebuild(docs);if(fresh){idx=rows.length-1;render()}
      }
    });box.focus()
  }
@@ -186,7 +189,7 @@
          docs.push(await Docs.read(list[i],full,m=>{progress.textContent=m},sig))
        }
        sig.throwIfAborted();if(seq!==epoch||!progress.isConnected)return;
-       if(sample){rebuild(docs,[],starter());sample=false}else rebuild(docs);idx=start;render()
+       if(sample){await rebuild(docs,[],starter());sample=false}else await rebuild(docs);idx=start;render()
      }catch(e){if(seq===epoch&&progress.isConnected){close();status('Batch unchanged. '+(sig.aborted?'Import cancelled or timed out.':e.message),true)}}
      finally{clearTimeout(timer);$('cancel').removeEventListener('click',cancel)}
    };
@@ -226,8 +229,8 @@ search.placeholder='Search values or placeholders';
      notice.textContent=col?'Choose a column number for this worksheet. Nonempty entries in that column, including its header, will be replaced.':'Choose the first and last line. The selected text will be replaced in the working copy. File layout may require plain export.'
    };
    kind.onchange=sheet.onchange=preview;preview();
-   modal('Omit content from the working copy',[duo(field('Selection',kind),sheetField),notice,context,duo(field('First line or column number',first),endField),warn('This cannot be restored from the working copy. All drafts and checks reset. The original file and previously saved projects are unchanged.')],'Omit and rescan',()=>{
-     const docs=originals();docs[idx]=T.omit(doc,kind.value,+first.value,+end.value,+sheet.value);rebuild(docs)
+   modal('Omit content from the working copy',[duo(field('Selection',kind),sheetField),notice,context,duo(field('First line or column number',first),endField),warn('This cannot be restored from the working copy. All drafts and checks reset. The original file and previously saved projects are unchanged.')],'Omit and rescan',async()=>{
+     const docs=originals();docs[idx]=T.omit(doc,kind.value,+first.value,+end.value,+sheet.value);await rebuild(docs)
    })
  });
  function figures(){return row().scan.rows.filter(t=>['NUMBER','AMOUNT'].includes(t.type))}
@@ -261,7 +264,7 @@ search.placeholder='Search values or placeholders';
      modal('Managed client rules',[E('p','Signed policy '+policy.cert.body.code+' · revision '+policy.cert.body.version,'stamp'),info('Locked to the assigned PM key. Clear the workspace to change clients.'),info('Administrator fingerprint'),E('pre',pin),info('Masked phrases'),E('pre',profile.terms.join('\n')||'None'),info('Restricted phrases'),E('pre',profile.blocked.join('\n')||'None'),info('Allowed APIs · '+(Object.keys(policy.cert.body.models).join(', ')||'None'))]);return
    }
    const form=rulesForm(sample?starter():profile);
-   modal('Client rules',[info('Local pilot rules. No external API is permitted. Start a separate workspace for each client.'),...form.nodes,warn(sample?'Applying rules replaces the fictional sample with an empty project.':'Changing rules clears all draft edits and review checks.'),button('Load a signed policy instead',loadPolicy)],'Apply rules',()=>{const r=form.value();if(sample){rebuild([],[],r);sample=false}else rebuild(originals(),extra,r)})
+   modal('Client rules',[info('Local pilot rules. No external API is permitted. Start a separate workspace for each client.'),...form.nodes,warn(sample?'Applying rules replaces the fictional sample with an empty project.':'Changing rules clears all draft edits and review checks.'),button('Load a signed policy instead',loadPolicy)],'Apply rules',async()=>{const r=form.value();if(sample){await rebuild([],[],r);sample=false}else await rebuild(originals(),extra,r)})
  });
  function secrets(){
    const a=input('','password'),b=input('','password');
@@ -284,13 +287,61 @@ search.placeholder='Search values or placeholders';
      check();modal('Save both key files',[info('Public fingerprint · confirm independently'),E('pre',id),button('Save public key for distribution',()=>saveJSON(key.pub.role+'.bvpub',key.pub)),button('Save encrypted private key',()=>saveJSON(key.pub.role+'.bvkey',key.secret)),warn('Keep the private key on its owner’s device. Share only the public key and fingerprint.')])
    })
  }
- function issue(){
-   const form=rulesForm(starter()),code=input('PILOT'),revision=input('1','number'),days=input('30','number'),reviewer=file('.bvpub'),admin=file('.bvkey'),pw=input('','password'),secret=secrets();
-   const department=input('GENERAL'),localWriter=input('','checkbox');
+ function employeeCopy(project){
+   const pw=secrets();
+   modal('Employee policy copy',[info('Use a separate passphrase for this recipient. The project key and signed rules stay the same. Keep the encrypted copy in a restricted location.'),...pw.nodes,warn('Recipients can derive all project labels. Revoking a distributed copy requires rotating the key.')],'Protect employee copy',async()=>{
+     const valid=stamp(),locked=await Trust.lock('policy',project,pw.get());
+     valid();modal('Employee copy ready',[info('Deliver the policy and passphrase separately. Confirm this administrator fingerprint through a trusted channel.'),E('pre',await Trust.digest(project.cert.pub)),button('Save employee policy',()=>saveJSON('Employee.bvpolicy',locked)),button('Create another copy',()=>employeeCopy(project))])
+   })
+ }
+ async function projectSample(){
+   modal('Two employees, one project',[info('Generating temporary keys and fictional project labels on this device…')]);
+   const valid=stamp(),pw=crypto.randomUUID();
+   const [admin,pm]=await Promise.all(['admin','reviewer'].map(role=>Trust.makeIdentity(role,pw)));
+   const fingerprint=await Trust.digest(admin.pub);
+   const options={code:'DEMO',department:'WEB',version:1,until:Date.now()+3600000,reviewer:pm.pub,access:{claude:'blocked',claudeCode:'blocked',codex:'blocked'},models:{}};
+   const client={...starter(),aliases:[['Cedar Bay Bank','Cedar Bay']]};
+   const create=()=>Trust.issue({...options,project:Trust.newProject()},client,admin.secret,pw);
+   const [a,b]=await Promise.all([create(),create()]);
+   const names=['Cedar Bay Bank','CEDAR BAY','Cedar Bay Bank'];
+   const items=await Promise.all(names.map(async(name,i)=>{
+     const text=name+' reported AED 340 million.';
+     const [r]=await ProjectTokens.prepare([{text,ext:'txt'}],i===2?b:a,fingerprint);
+     return r
+   }));
+   valid();
+   const nodes=[info('Fictional documents only. These temporary project keys are discarded when you leave the exercise.')];
+   for(const [i,title] of ['Employee A · website','Employee B · website','Employee A · another project'].entries()){
+     nodes.push(E('h3',title),info(items[i].doc.text),E('pre',items[i].draft))
+   }
+   nodes.push(E('p','The first two labels match because both spellings belong to the same company. A separate project changes both labels.','stamp'));
+   modal('Two employees, one project',nodes)
+ }
+ on('projectTypes',()=>{
+   if(!policy?.project){
+     modal('Project tokens',[info('A signed version 3 policy lets employees use the same labels across documents and devices. Each project has an independent key. The local sample uses temporary numbers.'),button('Try two employees',projectSample),button('Open signed policy',loadPolicy),button('Issue a project policy',()=>issue())]);return
+   }
+   const b=policy.cert.body;
+   modal('Project tokens',[E('p',b.code+' · '+b.department+' · revision '+b.version,'stamp'),info('Compare this project identifier with your teammate. Matching identifiers use the same project key.'),E('pre',b.projectHash),info('Organization spellings linked by the administrator'),E('pre',(profile.aliases||[]).map(x=>x.join('  ·  ')).join('\n')||'No linked spellings'),info('Only the encrypted policy and saved project contain the project key. Every restored occurrence uses its original spelling.'),button('Administrator · update or rotate project',()=>issue(policy))])
+ });
+ function issue(previous=null){
+   const form=rulesForm(previous?.rules||starter()),code=input('PILOT'),revision=input('1','number'),days=input('30','number'),reviewer=file('.bvpub'),admin=file('.bvkey'),pw=input('','password'),secret=secrets();
+   const department=input('GENERAL'),localWriter=input('','checkbox'),orgs=area(''),rotate=input('','checkbox');
+   orgs.placeholder='Cedar Bay Bank | Cedar Bay\nExample Industries | Example Inc.';
+   if(previous){
+     const b=previous.cert.body;
+     code.value=b.code;department.value=b.department;code.disabled=department.disabled=true;
+     revision.value=String(b.version+1);localWriter.checked=b.localWriter;
+     orgs.value=(previous.rules.aliases||[]).map(a=>a.join(' | ')).join('\n')
+   }
    const routes=Object.entries(Trust.channels).map(([k,label])=>[k,label,select(Object.entries(Trust.modes))]);
+   if(previous)for(const [k,,box] of routes)box.value=Trust.access(previous.cert.body,k);
    const destinations=Trust.allowedNames.map(name=>[name,input()]);
    modal('Issue client policy',[info('Use an opaque project code. The code appears in the signed policy certificate. Never put the real client name in it.'),
      field('Project code',code),duo(field('Revision',revision),field('Valid for days · 1 to 365',days)),...form.nodes,
+     E('h3','Project tokens'),info('One organization per line. Put its preferred name first, then separate alternative spellings with |. These names are masked even when the detector misses them.'),
+     field('Organization names and aliases',orgs),
+     ...(previous?[checkbox('Rotate the project key. All tokens will change. Use this when access changes.',rotate),warn('A higher revision is required. Check all permissions again. Separate API fields start empty.')]:[info('Creates a new key. To keep existing labels, open the assigned policy and choose Shared tokens → Administrator.')]),
      E('h3','Company applications'),field('Department code · one policy per project and team',department),
      info('Signed masked requests require PM approval of the exact text. Screened public prompts are for non-client work. Separate device and service controls are required.'),
      ...routes.map(([,label,box])=>field(label,box)),checkbox('Permit the optional local writing model',localWriter),
@@ -303,47 +354,166 @@ search.placeholder='Search values or placeholders';
      const models=Object.fromEntries(destinations.map(([n,b])=>[n,b.value.trim()]).filter(([,v])=>v));
      const options={department:department.value.trim(),access:Object.fromEntries(routes.map(([k,,box])=>[k,box.value])),localWriter:localWriter.checked,code:code.value.trim(),version:+revision.value,until:Date.now()+(+days.value*86400000),reviewer:await json(reviewer,12000),models};
      ok(pw.value!==secret.get(),'Use a separate passphrase for distributing client rules.');
-     const signed=await Trust.issue(options,form.value(),await json(admin,15000),pw.value);
+     const settings=form.value();settings.aliases=ProjectTokens.parse(orgs.value,settings.terms);
+     if(previous)ok(options.version>previous.cert.body.version,'Increase the revision before updating.');
+     options.project=previous&&!rotate.checked?previous.project:Trust.newProject();
+     const signed=await Trust.issue(options,settings,await json(admin,15000),pw.value);
+     if(previous)ok(Trust.stable(previous.cert.pub)===Trust.stable(signed.cert.pub),'Use the original administrator key.');
      const locked=await Trust.lock('policy',signed,secret.get()),fp=await Trust.digest(signed.cert.pub);
      const pmfp=await Trust.digest(signed.cert.body.reviewer);
      valid();modal('Policy issued',[info('Administrator fingerprint'),E('pre',fp),info('Assigned PM fingerprint · confirm independently before distributing'),E('pre',pmfp),info('Give staff the encrypted policy. Communicate the passphrase and trusted fingerprint separately. Keep the certificate with the administration tool for version enforcement.'),
-     button('Save encrypted policy for staff',()=>saveJSON('Rules.bvpolicy',locked)),button('Save signed certificate for administration',()=>saveJSON('Release.bvcert',signed.cert))])
+     info('Project token identifier'),E('pre',signed.cert.body.projectHash),button('Create a separate employee copy',()=>employeeCopy(signed)),button('Save encrypted policy for staff',()=>saveJSON('Rules.bvpolicy',locked)),button('Save signed certificate for administration',()=>saveJSON('Release.bvcert',signed.cert))])
    })
  }
- on('admin',()=>modal('Policy desk',[info('Manage one signed policy per project and department. Staff can add extra private phrases but cannot remove signed rules.'),button('Open signed policy',loadPolicy),button('Create a PM or administrator identity',makeKey),button('Issue or update a client policy',issue),warn('Local pilot reviews use named attestations. Only a signed policy can authorize company handoffs or API requests.')]));
- on('save',()=>{
+ on('admin',()=>modal('Policy desk',[info('Manage one signed policy per project and department. Staff can add extra private phrases but cannot remove signed rules.'),button('Open signed policy',loadPolicy),button('Create a PM or administrator identity',makeKey),button('Issue or update a client policy',()=>issue(policy?.project?policy:null)),warn('Local pilot reviews use named attestations. Only a signed policy can authorize company handoffs or API requests.')]));
+ async function verifyLocalPass(packet,current,records,terms){
+   ok(current?.project&&Trust.stable(current.cert)===Trust.stable(packet.cert),'Use the correct signed version 3 project.');
+   await Trust.validateRelease(current.cert,packet.release,packet.approval,current.cert.pub);
+   await ProjectTokens.verifyBatch(records,current.rules,terms,packet)
+ }
+ function saveVault(approved){
    const pass=secrets();
-   modal('Save encrypted workspace',[info('Includes the original extracted text, layout hints, client rules, phrases, draft edits and check marks. Original files, release approvals and signing keys are excluded.'),...pass.nodes,warn('Save outside synced folders. Losing the passphrase means losing access.')],'Encrypt project',async()=>{
+   modal(approved?'Protect approved handoff':'Save encrypted workspace',[info('Includes extracted originals, the project token mapping, client rules, phrases, draft edits and check marks. Source binaries and private signing keys are excluded.'),...(approved?[info('The signed Claude request is included. Transfer this encrypted file through an approved channel. Deliver the passphrase separately.')]:[]),...pass.nodes,warn('Save outside synced folders. Losing the passphrase means losing access.')],'Encrypt project',async()=>{
      const valid=stamp();
-     const data=await Trust.lock('workspace',{policy,profile,extra,preparer,files:rows.map(r=>({doc:r.doc,draft:r.draft,checked:r.checked,layout:r.layout,format:r.format}))},pass.get());
-     valid();modal('Encrypted workspace ready',[info('Keep the passphrase separate from this file. The PM can resume the review using this workspace and the independently confirmed admin fingerprint.')],'Save .bvault',()=>{saveJSON('Review.bvault',data);close()})
+     if(approved)await verifyLocalPass(approved,policy,rows,extra);
+     valid();
+     const data=await Trust.lock('workspace',{policy,profile,extra,preparer,...(approved?{approved}:{}),...(policy?.project?{tokenMap:ProjectTokens.inventory(rows)}:{}),files:rows.map(r=>({doc:r.doc,draft:r.draft,checked:r.checked,layout:r.layout,format:r.format}))},pass.get());
+     valid();modal('Encrypted workspace ready',[info('Use the trusted administrator fingerprint and passphrase to reopen this file.'),...(approved?[info('Open it in the local Claude review window before the approval expires.')]:[])],'Save .bvault',()=>{saveJSON(approved?'Claude-Review.bvault':'Review.bvault',data);close()})
    })
- });
+ }
+ on('save',()=>saveVault(null));
  on('resume',()=>{
    const f=file('.bvault'),pw=input('','password'),fp=input();
-   modal('Resume encrypted project',[field('Project file',f),field('Passphrase',pw),field('Trusted admin fingerprint · required for managed projects',fp),warn('Opening a project replaces the current session. Previous release approvals are never reused.')],'Unlock',async()=>{
+   modal('Resume encrypted project',[field('Project file',f),field('Passphrase',pw),field('Trusted admin fingerprint · required for managed projects',fp),warn('Opening a project replaces the current session. An embedded Claude approval requires a fresh signature and expiry check.')],'Unlock',async()=>{
      const valid=stamp(),v=await Trust.unlock('workspace',await json(f),pw.value);
      if(v.policy)await Trust.verifyPolicy(v.policy,fp.value.trim().toLowerCase());
      const client=v.policy?v.policy.rules:v.profile;
-     const loaded=T.group(v.files.map(d=>d.doc),client,v.extra);
+     const loaded=v.policy?.project?await ProjectTokens.prepare(v.files.map(d=>d.doc),v.policy,fp.value.trim().toLowerCase(),v.extra):T.group(v.files.map(d=>d.doc),client,v.extra);
+     if(v.policy?.project)ok(Trust.stable(v.tokenMap)===Trust.stable(ProjectTokens.inventory(loaded)),'The protected mapping differs from the saved review.');
      loaded.forEach((r,i)=>{
        const a=v.files[i];ok(typeof a.draft==='string'&&a.draft.length<=220000 && ['txt','pdf','docx','xlsx','pptx'].includes(a.format),'Invalid saved file.');
        r.layout=!!a.layout;r.format=a.format;r.draft=a.draft;
        try{T.inspect(r);r.checked=!!a.checked}catch{r.checked=false}
      });
+     let approved=false;
+     if(v.approved)try{await verifyLocalPass(v.approved,v.policy,loaded,v.extra);approved=true}catch{}
      valid();clear();profile=client;extra=v.extra;preparer=v.preparer||'';rows=loaded;policy=v.policy;pin=v.policy?fp.value.trim().toLowerCase():'';
-     render();expire()
+     render();expire();
+     if(approved)signedCopy(v.approved);
+     else if(v.approved)status('The embedded approval is invalid or expired. Ask for a new PM review.',true)
    })
  });
  function copyPreview(mode){
    return rows.map((r,i)=>'Document '+(i+1)+' · '+r.format.toUpperCase()+'\n'+r.doc.note+'\n\n'+T.rendered(r,mode)).join('\n\n————————\n\n')
  }
  const permittedChannels=()=>Object.entries(Trust.channels).filter(([k])=>policy&&Trust.access(policy.cert.body,k)!=='blocked');
+ // briefveil-v3-local. Standalone file builds have connect-src 'none'.
+ let link=null;
+ function connected(){
+   return link&&!link.closed
+ }
+ function note(text){
+   $('channelStatus').textContent=text;
+   $('localClaude').hidden=!connected()||link.sent
+ }
+ function retire(){
+   const c=link;
+   if(!c||c.closed)return;
+   c.closed=true;clearTimeout(c.timer);
+   c.post('cancel').catch(()=>{});
+   note('Review closed. Start a fresh task from Claude Desktop.')
+ }
+ async function attach(){
+   const key=location.hash.slice(1);
+   history.replaceState(null,'','/');
+   const post=async(route,data={})=>{
+     const response=await fetch('/'+route,{method:'POST',cache:'no-store',credentials:'omit',redirect:'error',
+       headers:{'Content-Type':'application/json','X-BriefVeil':key},body:JSON.stringify(data)});
+     if(!response.ok)throw Error('Check the signed project, approval and local review session.');
+     return response.json()
+   };
+   const config=await post('info');
+   link={post,config};$('connection').hidden=false;
+   $('localClaude').onclick=connectionPanel;
+   window.addEventListener('pagehide',retire);
+   note('Local review · '+config.ticket+' · '+(config.trial?'Fictional example only':'Enrolled project '+config.project.slice(0,8)));
+   connectionPanel()
+ }
+ function connectionPanel(){
+   if(!connected()||link.sent)return;
+   const {ticket,project,trial}=link.config;
+   const confirm=info('Match this code in Claude · '+ticket+'. If you did not request this task, close the review.');
+   const stop=button('End Claude review',()=>{retire();close()});
+   if(trial){
+     modal('Try a private handoff',[confirm,info('Only this built-in fictional sentence can be shared in sample mode. Nothing from your own workspace is included.'),
+       E('pre','[ORG] reported revenue of [AMOUNT], up [RATE].'),warn('This sends the masked example to the current Claude conversation. It uses your existing account.'),stop],
+       'Send fictional example',()=>transfer(null));return
+   }
+   modal('Review on this device',[confirm,E('p','Enrolled project '+project.slice(0,8)+' · revision '+link.config.version,'stamp'),
+     info('Open the encrypted Claude handoff from your PM for a one-file review, or load your project policy. Choose documents here, never in the Claude chat. Check every file. Under Use with AI, open the signed pass from your PM or request a new Claude Enterprise approval.'),
+     duo(button('Open project',()=>$('resume').click()),button('Open signed policy',loadPolicy)),
+     ...(policy?[button('Use with AI',handoff)]:[]),stop])
+ }
+ async function transfer(packet){
+   const c=link;
+   ok(connected()&&!c.sent,'Start a fresh review from Claude.');
+   const valid=stamp();
+   if(packet){
+     ok(!c.config.trial&&policy?.project&&policy.cert.body.projectHash===c.config.project&&policy.cert.body.version===c.config.version,'The enrolled project and revision must match.');
+     await Trust.verifyPolicy(policy,pin);
+     await verifyLocalPass(packet,policy,rows,extra)
+   }else ok(c.config.trial,'Signed PM review required.');
+   valid();ok(connected()&&!c.sent,'This review is closed.');
+   c.sent=true;
+   try{await c.post('approve',packet||{sample:true})}
+   catch(e){c.sent=false;throw e}
+   if(c.closed)return;
+   try{valid()}catch(e){retire();throw e}
+   note('Waiting for the masked response · '+c.config.ticket);
+   modal('Ready for Claude',[info('Keep this window open. Claude can now collect the approved text. If Claude paused, ask it to continue the BriefVeil review in the same conversation.'),
+     warn('Closing this dialog cancels the local handoff. Text already collected by Claude cannot be recalled.')]);
+   const current=stamp();
+   c.waiting=true;
+   async function poll(){
+     if(c.closed)return;
+     try{
+       current();
+       const result=await c.post('poll');
+       if(c.closed)return;
+       current();c.failures=0;
+       if(result.status!=='reply'){
+         if(result.status==='delivered')note('Claude collected the approved text. Waiting for the draft.');
+         c.timer=setTimeout(poll,1500);return
+       }
+       c.closed=true;c.waiting=false;
+       const reply=result.draft;
+       note('Response received. The local review connection has ended.');
+       if(!packet){
+         modal('Fictional result',[info('This local example replaces the three approved sample labels with fictional values.'),E('pre',reply.replaceAll('[ORG_P000000000000000000000001]','Cedar Bay Bank').replaceAll('[AMOUNT_P000000000000000000000002]','AED 120 million').replaceAll('[RATE_P000000000000000000000003]','8%'),'privateResult'),info('The real workflow requires an enrolled project and signed review.')]);return
+       }
+       if(!['polish','email'].includes(packet.release.task)){
+         modal('Review masked output',[warn('This task produces a new document. Automatic restoration is off. Check the content and do not execute returned code.'),E('pre',reply),button('Save masked result',()=>saveFile('Masked-draft.txt',reply))]);return
+       }
+       ok(packet.approval.body.until>Date.now(),'Approval expired.');
+       const next=ProjectTokens.response(rows,reply);
+       invalidate();rows=next;idx=0;editing=true;render();
+       const out=[info('The draft passed the automated checks. Read each document again and obtain a new PM approval before exporting.')];
+       if(profile.allowRestore)out.push(warn('Private preview on this device. These original values stay outside Claude.'),E('pre',copyPreview('restored'),'privateResult'));
+       else out.push(info('This policy permits a masked preview only.'),E('pre',copyPreview('masked')));
+       modal('Check the returned draft',out)
+     }catch{
+       if(c.closed){modal('Draft held',[warn('The reply did not pass local validation. Original documents have been kept. Review the terms, financial meaning and approval, then start a new task.')]);return}
+       if((c.failures=(c.failures||0)+1)<3){c.timer=setTimeout(poll,1800);return}
+       retire();modal('Handoff stopped',[warn('The local connection ended. Check enrollment, expiry and Claude Desktop before retrying.')])
+     }
+   }
+   await poll()
+ }
  function signedCopy(packet){
    const r=packet.release,box=area(T.prompt(r)),notice=info('No data has been sent.');
    box.readOnly=true;box.className='outbound';box.dir='auto';
    const valid=()=>ok(packet.approval.body.until>Date.now(),'Approval expired. Repeat the PM review.');
-   const instructions=r.provider==='claude'?'Register this pass with the approved company checker before using the prompt. Paste into a new approved conversation only.':'Give the pass to the developer tool to generate a separate working folder. Start the coding tool in that folder only.';
+   const instructions=r.provider==='claude'&&policy?.project?'Save the encrypted Claude handoff. Open that file in the local window launched from Claude Desktop. Use the plain pass only for a separate authorized workflow.':r.provider==='claude'?'Register this pass with the approved company checker before using the prompt. Paste into a new approved conversation only.':'Give the pass to the developer tool to generate a separate working folder. Start the coding tool in that folder only.';
    const copy=button('Copy exact prompt',async()=>{
      valid();
      if(navigator.clipboard?.writeText){
@@ -351,8 +521,14 @@ search.placeholder='Search values or placeholders';
      }
      box.focus();box.select();notice.textContent='Press Command+C or Ctrl+C to copy the selection.'
    });
+   if(connected()&&!link.config.trial&&r.provider==='claude'){
+     const send=button('Send to Claude Desktop',async()=>{send.disabled=true;try{await transfer(packet)}finally{send.disabled=false}});send.className='primary';
+     modal('Approved for Claude Enterprise',[info('Review code · '+link.config.ticket+' · '+T.tasks[r.task][0]),box,
+       warn('Only the exact approved text below can be collected by Claude. Keep original files and keys here.'),send,button('Save signed .bvpass',()=>{valid();saveJSON('Approved-claude.bvpass',packet)})]);return
+   }
    modal('Approved for '+Trust.channels[r.provider],[E('p',T.tasks[r.task][0]+' · Expires '+new Date(packet.approval.body.until).toLocaleString(),'stamp'),info(instructions),
      warn('This pass and the clipboard contain unencrypted masked content. Never share a pass with the AI service. Only use the approved text.'),box,
+     ...(r.provider==='claude'&&policy?.project?[button('Save encrypted Claude handoff',()=>saveVault(packet))]:[]),
      duo(button('Save signed .bvpass',()=>{valid();saveJSON('Approved-'+r.provider+'.bvpass',packet)}),copy),...(r.provider==='claude'?[button('Save exact text as approved.txt',()=>{valid();saveFile('approved.txt',T.prompt(r))})]:[]),notice,
      info(['polish','email'].includes(r.task)?'Use Import AI reply to check the masked response and confirm any local restoration.':'Review generated code, requirements and test plans separately. These outputs cannot be automatically restored.')])
  }
@@ -506,10 +682,7 @@ search.placeholder='Search values or placeholders';
  on('reply',()=>{
    const box=area('');
    modal('Check a returned draft',[info('Paste only the returned masked text. Keep the original order and document separators. All checks reset and a PM must approve the result.'),box],'Validate and import',()=>{
-     const replies=box.value.replaceAll('\r\n','\n').split('\n\n--- NEXT DOCUMENT ---\n\n');
-     ok(replies.length===rows.length,'The number of documents changed. Check the separators.');
-     const next=rows.map((r,i)=>({...r,draft:replies[i],checked:false}));
-     next.forEach(T.inspect);invalidate();rows=next;idx=0;close();editing=true;render()
+     const next=ProjectTokens.response(rows,box.value);invalidate();rows=next;idx=0;close();editing=true;render()
    })
  });
  on('help',()=>modal('Working privately',[
@@ -522,5 +695,8 @@ search.placeholder='Search values or placeholders';
    info('Save an encrypted project to resume. This workspace clears after 20 minutes of inactivity. Exports, browser records and system clipboard are separate.')
  ]));
  if(!globalThis.crypto?.subtle){status('This browser lacks local cryptography. Open the workspace in a supported browser.',true);$('release').disabled=true}
+ else if(typeof location!=='undefined'&&location.protocol==='http:'&&location.hostname==='127.0.0.1'&&/^#[a-f0-9]{64}$/.test(location.hash)){
+   render();attach().catch(()=>status('This Claude review is unavailable. Start a new task from Claude Desktop.',true))
+ }
  else chooseDemo();
 })();

@@ -1,6 +1,6 @@
 'use strict';
 const WorkspaceReview=(()=>{
- const ok=(value,message)=>{if(!value)throw Error(message)},  tokens=/\[[A-Z]+_\d{2,4}\]/g;
+ const ok=(value,message)=>{if(!value)throw Error(message)},  tokens=/\[[A-Z]+_(?:\d{2,4}|P[A-F0-9]{24})\]/g;
  const normalize=s=>s.normalize('NFKC').toLowerCase().replace(/\s+/gu,' ').trim();
  const plain=s=>normalize(s.replace(tokens,' '));
  function financial(s){
@@ -17,12 +17,12 @@ const WorkspaceReview=(()=>{
     ['forecast','forecast estimated projected المتوقع अनुमान अंदाज અંદાજ']
    ];
    const classes=new Map(dict.flatMap(([k,str])=>str.split(' ').map(word=>[word,k])));
-   for(const m of normalize(s.replace(/\[([A-Z]+)_\d{2,4}\]/g,' bv$1 ')).matchAll(re)){
+   for(const m of normalize(s.replace(/\[([A-Z]+)_(?:\d{2,4}|P[A-F0-9]{24})\]/g,' bv$1 ')).matchAll(re)){
      const t=m[0],kind=classes.get(t);
      if(kind)events.push(kind);
      else if(/^(?:bv(?:number|amount|rate|period|org|person)|usd|aed|gbp|eur|inr|sar|bhd|kwd|qar|jpy|cad|aud|billion|million|trillion|thousand|lakh|crore|percent|percentage|points|bps|quarter|year|month|annual|monthly|quarterly|yoy|qoq|درهم|مليار|مليون|लाख|करोड़|લાખ|કરોડ|[$%₹€£٪−+])$/.test(t))events.push(t);
    }
-   for(const m of s.matchAll(/([(\-−+])\s*\[(?:AMOUNT|RATE|NUMBER)_\d{2,4}\]/g))events.push('sign'+m[1]);
+   for(const m of s.matchAll(/([(\-−+])\s*\[(?:AMOUNT|RATE|NUMBER)_(?:\d{2,4}|P[A-F0-9]{24})\]/g))events.push('sign'+m[1]);
    return events.join('|')
  }
  function sentenceCount(s){return [...new Intl.Segmenter(undefined,{granularity:'sentence'}).segment(s)].length}
@@ -34,11 +34,11 @@ const WorkspaceReview=(()=>{
    ok(typeof value.allowRestore==='boolean','Choose a restore policy.');
    return value
  }
- function group(list,profile,extra=[]){
-   const policy=rules(profile),terms=[...new Set([...policy.terms,...extra])];
+ function group(list,profile,extra=[],project={}){
+   const policy=rules(profile),terms=[...new Set([...policy.terms,...(policy.aliases||[]).flat(),...extra])];
    ok(terms.length<=50,'Use up to 50 different phrases in the batch.');
    ok(list.length<=20&&list.reduce((n,item)=>n+item.text.length,0)<=320000,'Use up to 20 documents or 320,000 extracted characters.');
-   const pool={counts:new Map(),ids:new Map()};
+   const pool={counts:new Map(),ids:new Map(),names:project.names,labels:project.labels};
    const out=list.map(d=>{
      ok(typeof d.text==='string' && d.text.length<=100000,'Each file must be under 100,000 characters.');
      const norm=normalize(d.text);
@@ -115,7 +115,7 @@ const WorkspaceReview=(()=>{
    return {purpose:'briefveil-copy-v2',id:nonce,source:await Trust.digest(snapshot),provider,model,mode,instruction:provider==='local'?'':tasks[task][1],text:body,...(channel?{task}:{})}
  }
  function receipt(list,mode,cert,outputs){
-   return {version:2,app:'2.1',mode,policyRevision:cert?.body.version||null,approval:cert?'signed':'local attestation',documents:list.length,
+   return {version:2,app:'3.0',mode,policyRevision:cert?.body.version||null,approval:cert?'signed':'local attestation',documents:list.length,
      counts:list.map((r,i)=>({position:i+1,format:r.format,matches:r.scan.tokens.length,fields:r.scan.rows.length,coverage:Object.fromEntries(Object.entries(r.doc.coverage||{}).filter(([k,v])=>['parts','omittedCells','hiddenSlides','hiddenShapes','blankSlides','pages','scanned','blank','mixed','hidden','formulas','missing','names','revisions','hiddenStyles'].includes(k)&&Number.isSafeInteger(v)&&v>=0)),check:outputs[i].check,sha256:outputs[i].hash}))}
  }
  async function build(list,mode,cert,authorize){

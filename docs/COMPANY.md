@@ -1,6 +1,8 @@
-# BriefVeil 2.1 · Company pilot
+# BriefVeil 3.0 · Company pilot
 
-**Start with fictional data on a test device.** The desktop workspace runs locally. It never submits a prompt, signs in to Claude or Codex, or installs company controls. The optional checks run only where IT has configured them. This release has no single sign-on or central dashboard.
+**For shared project tokens and the automatic Claude Desktop workflow, use [CLAUDE.md](CLAUDE.md).** The instructions below describe standalone review, the older manual handoff, developer tools and the optional enterprise verifier.
+
+**Start with fictional data on a test device.** The standalone desktop workspace runs locally. It never submits a prompt, signs in to Claude or Codex, or installs company controls. The optional checks run only where IT has configured them. This release has no single sign-on or central dashboard.
 
 ## A five-minute staff exercise
 

@@ -41,7 +41,7 @@ async function checkFrame(ctx,channel,frame){
     const file=from64(f.content.data);
     if(!file||file.length>160000||(f.size_bytes!=null&&file.length!==f.size_bytes))return 'upload';
     const content=new TextDecoder('utf-8',{fatal:true}).decode(file);
-    if(!content.match(/\[[A-Z]+_\d{2,4}\]/))return 'approval';
+    if(!content.match(/\[[A-Z]+_(?:\d{2,4}|P[A-F0-9]{24})\]/))return 'approval';
     return P.prompt(ctx,channel,content,budget)
   }
   if(!['prompt','tool_call'].includes(frame.type)||!Array.isArray(frame.messages)||!frame.messages.length||frame.messages.length>2048)return 'format';
@@ -61,7 +61,7 @@ async function checkFrame(ctx,channel,frame){
           }else issue=P.scan(b.text,ctx.body,'code',budget);
           break;
         case 'attachment':
-          if(b.file_name!=='approved.txt'||b.media_type!=='text/plain'||typeof b.text!=='string'||!b.text.match(/\[[A-Z]+_\d{2,4}\]/))return 'upload';
+          if(b.file_name!=='approved.txt'||b.media_type!=='text/plain'||typeof b.text!=='string'||!b.text.match(/\[[A-Z]+_(?:\d{2,4}|P[A-F0-9]{24})\]/))return 'upload';
           issue=await P.prompt(ctx,channel,b.text,budget);seenUser=true;break;
         case 'tool_use':
           if(channel!=='claudeCode'||msg.role!=='assistant')return 'tool';

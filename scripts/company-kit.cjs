@@ -1,10 +1,10 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'..'),out=path.join(root,'.build','company-kit');
-const files=['company/agents.cjs','company/cli.cjs','company/deploy.cjs','company/hook.cjs',
+const files=['company/agents.cjs','company/compat.cjs','company/cli.cjs','company/deploy.cjs','company/hook.cjs',
   'company/inference.cjs','company/policy.cjs','admin/gateway.cjs','team/language.js',
-  'team/trust.js','team/review.js','src/mask.js','extension/manifest.json','extension/guard.js',
-  'docs/COMPANY.md','docs/PILOT.md','TEAM-GUIDE.md','SECURITY.md'];
+  'team/trust.js','team/project.js','team/review.js','src/mask.js','extension/manifest.json','extension/guard.js',
+  'docs/CLAUDE.md','docs/COMPANY.md','docs/PILOT.md','TEAM-GUIDE.md','SECURITY.md'];
 const manifest={};
 for(const f of files){
   const target=path.join(out,f);

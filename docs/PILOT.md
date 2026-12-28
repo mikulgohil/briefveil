@@ -19,11 +19,13 @@ For a signed pilot use a separately generated PM identity and administrator iden
 
 | Area | Evidence | Remaining work |
 | --- | --- | --- |
-| Rules, edits and approvals | 50 automated tests including altered, expired, replayed and revoked requests and three simulated provider responses | Independent security review, workflow testing with different people |
+| Rules, edits and approvals | 63 automated tests including altered, expired, replayed and revoked requests and three simulated provider responses | Independent security review, workflow testing with different people |
 | Document handling | Seven fictional input files in a simulated browser environment. Separate readers checked a DOCX, XLSX, PPTX, two image-based PDFs and two text files. | Mixed-language layouts, Office and PDF reader compatibility, damaged files and visual checks |
 | Native Mac editor | 24 command-line checks passed. Apple Vision failed on a scanned PDF. The bundled Team reader extracted the sample correctly. | Test the packaged app on the target Mac with OCR and model availability recorded |
 | Windows | x64 and ARM64 executable types and embedded workspace inspected | Run both architectures on clean managed PCs, check downloads, save dialogs, cleanup and rollback |
 | Browser guard | Simulated paste, drop, send and file events | Test real Chrome and Edge profiles, unsupported paths and false positives |
+| Shared project | Independent employee copies, signed aliases, key rotation, encrypted restoration and reference tokens | Run the portable comparison on every target architecture |
+| Claude Desktop | Packaged MCP server over stdio, simulated browser and loopback, one-file PM handoff and return | Test physical browsers, loopback binding, real tool sequences and enterprise controls with fictional material |
 | Desktop handoff | Three sample walkthroughs and a signed Codex pass verified by the device checker | Review in an actual managed desktop profile |
 | Agent checks | Local Claude Code and Codex subprocesses, isolated workspace tests, allowed and denied actions | Confirm hook loading, coverage and failure behavior on managed devices |
 | Claude Enterprise | Signed simulated prompt, tool and file requests, replay checks and denial cases | Test vendor connection, TLS, group routing and outages with fictional data |
