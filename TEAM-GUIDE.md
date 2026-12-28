@@ -1,8 +1,12 @@
-# BriefVeil Team 2.0
+# BriefVeil 2.1 · Company pilot
 
 Private Mac and Windows pilot · 28 December 2026
 
 **Use the fictional examples only.** Client authorization, an independent security review and testing on managed devices are still needed. A masked paragraph can identify a company through its business, timing, geography or an unusual event. Keep unpublished results and client materials out of external AI services under the current restriction.
+
+## Try a Claude or Codex example
+
+Open **Use with AI** and choose **Try a sample** for Claude Enterprise, Claude Code or Codex. Compare the fictional original, the proposed masked prompt and the sample response. The three examples run offline. Application access defaults to blocked. For a signed handoff, the PM must first review the exact prompt and destination. Read the [company setup and privacy limits](docs/COMPANY.md).
 
 ## Try the review in three minutes
 
@@ -49,7 +53,7 @@ The workspace clears after 20 minutes without interaction, subject to browser ti
 Use separate people and devices. Do this with fictional data for the pilot.
 
 1. Each signer chooses **Policy desk → Create a PM or administrator identity**, selects the correct role and saves both files. The owner keeps the encrypted **.bvkey** private. Only the **.bvpub** public key and fingerprint go to other participants. Verify fingerprints on a separate trusted channel. There is no password recovery.
-2. The administrator opens **Issue or update a client policy**. Choose an opaque project code, increasing revision and expiry, client rules and the PM public key. Keep every provider model field empty for the private pilot. Use the administrator's private key and a separate passphrase for distributing the policy. Check the displayed PM fingerprint before distribution.
+2. The administrator opens **Issue or update a client policy**. Choose an opaque project code, increasing revision and expiry, client rules and the PM public key. Set the department and select the applications allowed for this group. Keep every provider model field empty for the private pilot. Use the administrator's private key and a separate passphrase for distributing the policy. Check the displayed PM fingerprint before distribution.
 3. The administrator keeps the signed **.bvcert** for the registry. Staff receive the encrypted **.bvpolicy** and obtain its passphrase and the administrator fingerprint separately. The fingerprint must come from someone already trusted.
 4. Staff choose **Open signed policy**, load the files and review the batch. For handoff, deliver only the encrypted workspace through an authorized channel. Send its passphrase separately. The designated reviewer opens the project, checks every original, omission and output, then provides their own key at **PM review**.
 5. Signing verifies possession of the configured key. It cannot prove who physically used a device or prevent someone using another app. The preparer name is self-declared. Pilot mode can be used independently. IT must separately enforce which signed releases are accepted.
@@ -60,7 +64,7 @@ Workspace and private-key files use Web Crypto AES-256-GCM with a per-file salt 
 
 No extension, administrator service, provider account or key is installed. Nothing needs the tools kit for local review.
 
-**Browser paste guard.** The kit contains an unpacked Manifest V3 extension in **extension**. If IT authorizes testing, load that folder in a dedicated Chrome or Edge test profile using the browser's extension management page. Reload supported AI tabs. Try a fictional paste containing “Juniper Sample Bank reported AED 850 million.” The guard should stop it. Remove the extension after testing. It watches paste and drop events on ChatGPT, Claude and Gemini web origins, including supported frames. It does not control typing, file chooser uploads, native applications, developer tools or every rich-text path. It has no client-specific policy store. Browser extensions cannot establish organization-wide protection.
+**Browser paste guard.** The kit contains an unpacked Manifest V3 extension in **extension**. If IT authorizes testing, load that folder in a dedicated Chrome or Edge test profile using the browser's extension management page. Reload supported AI tabs. Try a fictional paste containing “Juniper Sample Bank reported AED 850 million.” The guard should stop it. Remove the extension after testing. It watches paste, drop, file selection and common send events on ChatGPT, Claude and Gemini web origins, including supported frames. Live typing, native apps, developer tools and some upload or rich-text paths remain outside its coverage. It has no client-specific policy store. Browser extensions cannot establish organization-wide protection.
 
 **Policy registry.** Run the following from the tools folder on a restricted administrator workstation with Node 24. The default registry is the local user's .briefveil-admin folder. BRIEFVEIL_HOME can point to a private unsynced directory under IT control. Set operating system permissions before use. Initialize once with the verified administrator public key. Use the exact fingerprint in place of FINGERPRINT.
 
@@ -85,7 +89,7 @@ Only the explicit **send** command can transmit text. It requires BRIEFVEIL_ENAB
 
 ## Verification and rollout
 
-Local checks covered 34 automated tests, seven fictional input files, signed and unsigned approvals, output readback, separate Office and PDF readers, simulated paste/drop and three simulated provider transports. Both Windows executable architectures and their embedded Team files were inspected. The Mac app uses a local ad hoc signature. The individual native test reported 24 passed checks and one Apple Vision OCR failure in the command-line environment. Team's bundled OCR read the same scan and the two screenshots.
+Local checks covered 50 automated tests, seven fictional input files, signed and unsigned approvals, output readback, separate Office and PDF readers, simulated paste/drop and three simulated provider transports. Both Windows executable architectures and their embedded Team files were inspected. The Mac app uses a local ad hoc signature. The individual native test reported 24 passed checks and one Apple Vision OCR failure in the command-line environment. Team's bundled OCR read the same scan and the two screenshots.
 
 Still required before real client use are Windows device testing, full Safari and Edge interaction and save-dialog tests, a live extension review in a managed test profile, multilingual evaluation with independently labeled examples, network monitoring, key handling review, code signing, signed update delivery and an independent privacy and security assessment. No live API testing or deployment was performed. Use a separate approval process before any external transport.
 

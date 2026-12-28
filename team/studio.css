@@ -30,3 +30,13 @@ dialog{width:min(740px,94vw);max-height:94vh;overflow:auto}#panel{max-height:65v
 
 footer{flex-wrap:wrap;gap:9px}footer button{padding:7px 12px;font-size:.94rem}#panel .check{cursor:pointer}
 .tools{flex-wrap:wrap;gap:8px}.tools button{font-size:.94rem;padding:7px 12px}#panel .jump{padding:4px 8px;min-height:30px;font:inherit}#panel .sum{max-height:220px;overflow:auto;display:grid;gap:5px}#panel .sum label{overflow-wrap:anywhere}
+
+#handoff{margin-left:auto;background:#e1f7ef;border-color:#9cd6c2;color:#095946}
+#handoff:hover{background:#ccf2e6}
+#panel .route{display:grid;gap:6px;background:#f4f9fa;border:1px solid #d3e4e7;border-radius:10px;padding:14px}
+#panel .route strong{font-size:1.04rem;color:#134353}
+#panel .route button{justify-self:start}
+#panel .outbound{min-height:160px;line-height:1.6;resize:vertical}
+#panel .route small{font-size:.91rem;color:#48616e}
+#panel .route .enabled{color:#096553;font-weight:600}
+header{flex-wrap:wrap}

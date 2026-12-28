@@ -41,6 +41,7 @@ Start disconnected with the fictional sample batch. See [the pilot exercise](PIL
 | --- | --- | --- |
 | `npm run build:mac` | macOS with Swift, the macOS 26 SDK, signing tools and the workspace inputs | `.build/BriefVeil.app` with a local ad hoc signature |
 | `npm run build:windows` | Bash, Go, the file utility and the workspace inputs. Tested as a cross-build with Go 1.26 on Mac. | `.build/portable/BriefVeil-x64.exe` and `BriefVeil-arm64.exe` |
+| `npm run build:company` | Node 24 only | `.build/company-kit/` with deployment tools, browser guard, signed policy support and setup instructions. No active settings. |
 | `npm run build:extension` | Node 24 only | `.build/extension/` containing the manifest, guard, name model and shared masker. It is not installed. |
 
 To inspect a Mac build, use `codesign --verify --strict --verbose=2 .build/BriefVeil.app`. The Mac target requires macOS 26 or later. The Windows launchers use Edge. Neither platform package has distribution signing for general deployment.
@@ -74,7 +75,8 @@ The fixture scripts use a macOS Arial font. Native Mac tests additionally use `b
 | [windows](../windows) | Portable bundler, individual editor and Windows launcher |
 | [mac](../mac) | SwiftUI individual editor, Apple frameworks and Team launch button |
 | [admin](../admin) | Optional local certificate registry and controlled API adapters |
-| [extension](../extension) | Optional Manifest V3 paste and drop checks |
+| [company](../company) | [Company setup](COMPANY.md), staging, local hook CLI, Claude Enterprise verifier and reporting |
+| [extension](../extension) | Manifest V3 paste, drop, file and common send checks |
 | [test](../test) | Unit tests, synthetic inputs and independent verification |
 
 The ignore file permits specific source paths. When adding a source file, explicitly include its path, inspect the staged diff and run the applicable tests. Keep local datasets, exported files, environment settings and credentials outside Git.

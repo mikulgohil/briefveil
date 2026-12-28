@@ -72,3 +72,13 @@
 !docs/PROTOTYPE.md
 !docs/PILOT.md
 !.gitattributes
+!company/
+!company/agents.cjs
+!company/cli.cjs
+!company/deploy.cjs
+!company/hook.cjs
+!company/inference.cjs
+!company/policy.cjs
+!test/company.test.cjs
+!docs/COMPANY.md
+!scripts/company-kit.cjs

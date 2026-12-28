@@ -66,15 +66,38 @@ const Trust=(()=>{
    must(await crypto.subtle.verify(signing,k,bytes(s.sig),enc.encode(stable({pub:pinned,body:s.body}))),'Invalid signature.');
    return s.body
  }
+ const channels={claude:'Claude Enterprise',claudeCode:'Claude Code',codex:'Codex'};
+ const modes={blocked:'Blocked',masked:'Signed masked requests',public:'Screened public prompts'};
+ const access=(body,p)=>Object.hasOwn(channels,p)&&Object.hasOwn(body.access||{},p)?body.access[p]:'blocked';
+ function permitted(b,r){
+   if(r.provider==='local')return true;
+   if(Object.hasOwn(channels,r.provider))return access(b,r.provider)!=='blocked'&&r.model===''&&r.mode==='masked'&&r.purpose==='briefveil-copy-v2';
+   return Object.hasOwn(b.models,r.provider)&&b.models[r.provider]===r.model
+ }
  const allowedNames=['openai','anthropic','gemini'];
  function policyFields(b){
    must(b?.purpose==='briefveil-policy-v2' && typeof b.code==='string' && /^[A-Z0-9_-]{2,40}$/i.test(b.code) && Number.isSafeInteger(b.version) && b.version>0,'Provide a short project code and a positive policy revision.');
    must(Number.isSafeInteger(b.until) && b.until>Date.now(),'The client policy has expired.');
    must(b.reviewer?.role==='reviewer' && b.reviewer.version===2 && bytes(b.reviewer.point).length===65,'Choose the PM public key.');
+   if(b.access!==undefined){
+     must(b.access&&Object.keys(b.access).length===3&&Object.keys(channels).every(c=>Object.hasOwn(b.access,c)&&Object.hasOwn(modes,b.access[c])),'Invalid company policy.');
+     must(typeof b.department==='string'&&/^[A-Za-z0-9_-]{2,40}$/.test(b.department),'Use a short department code.');
+     must(b.filters&&typeof b.filters.salt==='string'&&Array.isArray(b.filters.items)&&b.filters.items.length<=90&&b.filters.items.every(t=>Number.isInteger(t.length)&&t.length>0&&t.length<=4096&&/^[a-f0-9]{64}$/.test(t.hash)),'Invalid policy filters.');
+     must(typeof b.localWriter==='boolean','Choose whether local writing is permitted.');
+   }
    must(b.models && Object.entries(b.models).every(([p,m])=>allowedNames.includes(p) && typeof m==='string' && /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(m)),'Enter an allowed API model ID or leave the field blank.');
  }
  async function issue(options,rules,secret,pass){
    const body={purpose:'briefveil-policy-v2',code:options.code,version:options.version,until:options.until,reviewer:options.reviewer,models:options.models,rulesHash:await digest(rules)};
+   if(options.access!==undefined){
+     // The distributed certificate omits the original client phrases.
+     const salt=bin(rand(16)),items=[];
+     for(const value of new Set([...rules.terms,...rules.blocked])){
+       const s=value.normalize('NFKC').toLowerCase().replace(/\s+/gu,' ').trim();
+       items.push({length:s.length,hash:await digest([salt,s])})
+     }
+     Object.assign(body,{access:options.access,department:options.department,localWriter:options.localWriter===true,filters:{salt,items}});
+   }
    policyFields(body);
    const cert=await sign(secret,pass,'admin',body);
    must(cert.pub.point!==body.reviewer.point,'Admin and reviewer must have separate keys.');
@@ -90,7 +113,7 @@ const Trust=(()=>{
  }
  async function approve(policy,pin,release,secret,pass){
    const b=await verifyPolicy(policy,pin);
-   must(release.provider==='local' || (Object.hasOwn(b.models,release.provider) && b.models[release.provider]===release.model),'Provider or model is not approved.');
+   must(permitted(b,release),'Provider or model is not approved.');
    const signed=await sign(secret,pass,'reviewer',{purpose:'briefveil-release-v2',policy:await digest(policy.cert),release:await digest(release),until:Math.min(b.until,Date.now()+8*3600000)});
    await validateRelease(policy.cert,release,signed,policy.cert.pub);
    return signed
@@ -100,9 +123,9 @@ const Trust=(()=>{
    must(b.reviewer.point!==admin.point,'Independent reviewer required.');
    const proof=await verify(approval,'reviewer',b.reviewer);
    must(proof.purpose==='briefveil-release-v2' && proof.policy===await digest(cert) && proof.release===await digest(release) && Number.isSafeInteger(proof.until) && proof.until>Date.now() && proof.until<=b.until,'Approval is stale or does not cover this release.');
-   must(release.provider==='local' || (Object.hasOwn(b.models,release.provider) && b.models[release.provider]===release.model),'Destination not authorized.');
+   must(permitted(b,release),'Destination not authorized.');
    return b
  }
- return {stable,digest,bin,bytes,lock,unlock,makeIdentity,sign,verify,issue,verifyPolicy,approve,validateRelease,must,policyFields,allowedNames}
+ return {stable,digest,bin,bytes,lock,unlock,makeIdentity,sign,verify,issue,verifyPolicy,approve,validateRelease,must,policyFields,allowedNames,channels,modes,access}
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=Trust;

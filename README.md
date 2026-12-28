@@ -1,8 +1,8 @@
-# BriefVeil Team
+# BriefVeil 2.1 · Company pilot
 
 **Review a document on your own computer before deciding whether any part of it can go to an AI service.** BriefVeil replaces names, project terms and financial figures with consistent placeholders. A reviewer can check the wording against the original, approve a copy and verify the exported files.
 
-[Try the fictional example](#try-the-fictional-example) · [Team guide](TEAM-GUIDE.md) · [Build from source](docs/DEVELOPMENT.md) · [Security and privacy](SECURITY.md) · [Pilot checklist](docs/PILOT.md)
+[Claude and Codex setup](docs/COMPANY.md) · [Try the fictional example](#try-the-fictional-example) · [Team guide](TEAM-GUIDE.md) · [Build from source](docs/DEVELOPMENT.md) · [Security and privacy](SECURITY.md) · [Pilot checklist](docs/PILOT.md)
 
 ![A fictional statement about Cedar Bay Bank becomes a masked draft with the organization, amount and rate replaced.](docs/review.svg)
 
@@ -20,6 +20,19 @@
 5. Save the ZIP, verify the saved copy and inspect the files in separate readers. Clear the workspace afterwards.
 
 The demonstration accepts two different typed names. For a managed review, the administrator signs a client policy and the designated project manager signs the release with a separate key. See [how to set up signed projects](TEAM-GUIDE.md#signed-projects-for-an-administrator-and-pm).
+
+## Use with Claude and Codex
+
+Open **Use with AI → Try a sample** to see the proposed prompt and an illustrated result without an AI account. The [company guide](docs/COMPANY.md) walks through the optional managed setup.
+
+| Team | How the pilot works |
+| --- | --- |
+| Project managers | Review an exact masked prompt and sign a time-limited pass for one application. |
+| Staff | Prepare approved wording, email, requirements or QA tasks. Check compatible responses locally. |
+| Developers | Stage a Claude Code or Codex folder with a fictional CMS fixture. Hook checks cover supported prompt and tool events. |
+| IT | Issue a project and department policy. Stage managed settings, optionally verify Claude Enterprise callbacks and summarize local decision logs. |
+
+Every application starts blocked. This checkout activates no services or policies. A hosted Claude check operates after the provider receives a request. Keep sensitive originals out of the AI application.
 
 ## What the team can do
 
@@ -56,11 +69,14 @@ flowchart TD
     E -->|Default| F[Local ZIP and receipt]
     E -->|Signed policy only| G[Masked request file]
     G -.->|Separate tool and explicit authorization| H[Approved API]
+    E -->|Signed handoff| I[Application pass]
+    I --> J[Claude Enterprise checker]
+    I --> K[Isolated Claude Code or Codex folder]
 ```
 
 - **Local workspace.** The browser interface bundles its document readers and OCR model. It has a content security policy blocking network connections from the page. A local writing model is optional and must already be available.
 - **Optional gateway.** The workspace can prepare a signed request under a managed policy. Only a separate administrator command can send it. OpenAI, Anthropic and Gemini adapters were tested with simulated responses. Leave sending disabled for this pilot.
-- **Optional browser extension.** The paste guard checks paste and drop events on supported chat pages. It cannot enforce policy across every application, upload path or browser.
+- **Optional browser extension.** The paste guard checks paste, drop, common send and file-selection events on supported chat pages. It cannot enforce policy across every application, upload path or browser.
 - **Outside the app.** Downloads, browser extensions, clipboard history, system backups and synchronized folders need independent controls. Read [SECURITY.md](SECURITY.md) before testing.
 
 ## Run from a checkout
@@ -71,6 +87,7 @@ With Git and Node.js 24, run these commands in a local development directory. Th
 git clone https://github.com/mikulgohil/briefveil.git
 cd briefveil
 npm test
+npm run build:company
 npm install --ignore-scripts --no-audit --no-fund
 npm run build
 ```
@@ -81,7 +98,7 @@ For desktop builds, offline inputs, dependency checks and the optional extension
 
 ## Pilot status
 
-The pilot passed **34 automated tests** and a simulated browser workflow with **seven fictional files**. Separate readers checked the resulting documents and file hashes. The macOS app is locally signed. The Windows x64 and ARM64 executables were cross-compiled and inspected.
+The pilot passed **50 automated tests** and a simulated browser workflow with **seven fictional files**. Separate readers checked the resulting documents and file hashes. The macOS app is locally signed. The Windows x64 and ARM64 executables were cross-compiled and inspected.
 
 Apple Vision failed one native command-line OCR case. Team's bundled OCR read the same scan. Real Windows use, full browser testing, extension behavior, model accuracy on representative data and an independent security assessment remain open. Track these in the [pilot checklist](docs/PILOT.md).
 

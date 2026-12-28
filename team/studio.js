@@ -94,6 +94,7 @@
    $('next').disabled=!rows.length||!row()?.checked;
    $('next').textContent=count===rows.length?'PM review →':'Next file →';
    $('save').disabled=!rows.length;
+   $('writer').disabled=!rows.length||policy?.cert.body.localWriter===false;
    $('reply').disabled=!rows.length;
    if(row())$('checked').checked=row().checked
  }
@@ -285,17 +286,22 @@ search.placeholder='Search values or placeholders';
  }
  function issue(){
    const form=rulesForm(starter()),code=input('PILOT'),revision=input('1','number'),days=input('30','number'),reviewer=file('.bvpub'),admin=file('.bvkey'),pw=input('','password'),secret=secrets();
+   const department=input('GENERAL'),localWriter=input('','checkbox');
+   const routes=Object.entries(Trust.channels).map(([k,label])=>[k,label,select(Object.entries(Trust.modes))]);
    const destinations=Trust.allowedNames.map(name=>[name,input()]);
    modal('Issue client policy',[info('Use an opaque project code. The code appears in the signed policy certificate. Never put the real client name in it.'),
      field('Project code',code),duo(field('Revision',revision),field('Valid for days · 1 to 365',days)),...form.nodes,
-     E('h3','Approved API models'),info('Leave fields empty to block external requests. Enter one model ID per permitted provider only with written approval. Requests need a separate administrator tool.'),
+     E('h3','Company applications'),field('Department code · one policy per project and team',department),
+     info('Signed masked requests require PM approval of the exact text. Screened public prompts are for non-client work. Separate device and service controls are required.'),
+     ...routes.map(([,label,box])=>field(label,box)),checkbox('Permit the optional local writing model',localWriter),
+     E('h3','Separate API models'),info('Leave fields empty to block external requests. Enter one model ID per permitted provider only with written approval. Requests need a separate administrator tool.'),
      ...destinations.map(([n,box])=>field(n,box)),
      E('h3','Sign and protect the rules'),field('PM public key file',reviewer),field('Administrator private key file',admin),field('Administrator key passphrase',pw),
      info('Use a different passphrase to distribute the encrypted rules.'),...secret.nodes],'Sign policy',async()=>{
      const valid=stamp();
      ok(Number.isInteger(+days.value)&&+days.value>0&&+days.value<=365,'Choose a validity between 1 and 365 days.');
      const models=Object.fromEntries(destinations.map(([n,b])=>[n,b.value.trim()]).filter(([,v])=>v));
-     const options={code:code.value.trim(),version:+revision.value,until:Date.now()+(+days.value*86400000),reviewer:await json(reviewer,12000),models};
+     const options={department:department.value.trim(),access:Object.fromEntries(routes.map(([k,,box])=>[k,box.value])),localWriter:localWriter.checked,code:code.value.trim(),version:+revision.value,until:Date.now()+(+days.value*86400000),reviewer:await json(reviewer,12000),models};
      ok(pw.value!==secret.get(),'Use a separate passphrase for distributing client rules.');
      const signed=await Trust.issue(options,form.value(),await json(admin,15000),pw.value);
      const locked=await Trust.lock('policy',signed,secret.get()),fp=await Trust.digest(signed.cert.pub);
@@ -304,7 +310,7 @@ search.placeholder='Search values or placeholders';
      button('Save encrypted policy for staff',()=>saveJSON('Rules.bvpolicy',locked)),button('Save signed certificate for administration',()=>saveJSON('Release.bvcert',signed.cert))])
    })
  }
- on('admin',()=>modal('Policy desk',[info('Manage one signed policy per client. Staff can add extra private phrases but cannot remove signed rules.'),button('Open signed policy',loadPolicy),button('Create a PM or administrator identity',makeKey),button('Issue or update a client policy',issue),warn('Local pilot reviews use named attestations. Only a signed policy enables API request preparation.')]));
+ on('admin',()=>modal('Policy desk',[info('Manage one signed policy per project and department. Staff can add extra private phrases but cannot remove signed rules.'),button('Open signed policy',loadPolicy),button('Create a PM or administrator identity',makeKey),button('Issue or update a client policy',issue),warn('Local pilot reviews use named attestations. Only a signed policy can authorize company handoffs or API requests.')]));
  on('save',()=>{
    const pass=secrets();
    modal('Save encrypted workspace',[info('Includes the original extracted text, layout hints, client rules, phrases, draft edits and check marks. Original files, release approvals and signing keys are excluded.'),...pass.nodes,warn('Save outside synced folders. Losing the passphrase means losing access.')],'Encrypt project',async()=>{
@@ -332,19 +338,93 @@ search.placeholder='Search values or placeholders';
  function copyPreview(mode){
    return rows.map((r,i)=>'Document '+(i+1)+' · '+r.format.toUpperCase()+'\n'+r.doc.note+'\n\n'+T.rendered(r,mode)).join('\n\n————————\n\n')
  }
- function confirmRelease(){
+ const permittedChannels=()=>Object.entries(Trust.channels).filter(([k])=>policy&&Trust.access(policy.cert.body,k)!=='blocked');
+ function signedCopy(packet){
+   const r=packet.release,box=area(T.prompt(r)),notice=info('No data has been sent.');
+   box.readOnly=true;box.className='outbound';box.dir='auto';
+   const valid=()=>ok(packet.approval.body.until>Date.now(),'Approval expired. Repeat the PM review.');
+   const instructions=r.provider==='claude'?'Register this pass with the approved company checker before using the prompt. Paste into a new approved conversation only.':'Give the pass to the developer tool to generate a separate working folder. Start the coding tool in that folder only.';
+   const copy=button('Copy exact prompt',async()=>{
+     valid();
+     if(navigator.clipboard?.writeText){
+       try{await navigator.clipboard.writeText(T.prompt(r));notice.textContent='Copied to the system clipboard. Clear it after use.';return}catch{}
+     }
+     box.focus();box.select();notice.textContent='Press Command+C or Ctrl+C to copy the selection.'
+   });
+   modal('Approved for '+Trust.channels[r.provider],[E('p',T.tasks[r.task][0]+' · Expires '+new Date(packet.approval.body.until).toLocaleString(),'stamp'),info(instructions),
+     warn('This pass and the clipboard contain unencrypted masked content. Never share a pass with the AI service. Only use the approved text.'),box,
+     duo(button('Save signed .bvpass',()=>{valid();saveJSON('Approved-'+r.provider+'.bvpass',packet)}),copy),...(r.provider==='claude'?[button('Save exact text as approved.txt',()=>{valid();saveFile('approved.txt',T.prompt(r))})]:[]),notice,
+     info(['polish','email'].includes(r.task)?'Use Import AI reply to check the masked response and confirm any local restoration.':'Review generated code, requirements and test plans separately. These outputs cannot be automatically restored.')])
+ }
+ function tour(k){
+   const office=k==='claude',dev=k==='claudeCode';
+   const text=office?'Amina Patel confirmed that Cedar Bay Bank reported AED 3.2 billion in revenue, up 12.4% from last year.':
+     dev?'Cedar Bay Bank needs a service card with an optional link. Show a clear focus indicator when a visitor uses the keyboard.':
+     'Cedar Bay Bank needs a branch finder. Show a useful message when a search returns no branches.';
+   const [example]=T.group([{ext:'txt',text}],starter(),[]);
+   const task=office?'email':dev?'component':'qa';
+   const step=office?'Copy only the approved text into an authorized new chat once IT has registered the pass.':
+     'Stage the signed pass in a new folder. Only the reviewed prompt and a fictional CMS example go into that folder.';
+   const reply=office?example.draft.replace('from last year','compared with last year'):
+     dev?'Render a heading and description. Add a link only when both its label and destination are available. Give the link a visible focus outline.':
+     'Search for a fictional town with no branches. Check that the results list is empty, the status is announced to a screen reader and the search field remains editable.';
+   const nodes=[info('Fictional walkthrough. The response is an example. Nothing is signed or sent.'),
+     E('h3','Original on this device'),E('pre',example.doc.text),
+     E('h3','What the PM would approve'),E('pre',T.prompt({instruction:T.tasks[task][1],text:example.draft})),
+     info(step),E('h3','Example response'),E('pre',reply)];
+   if(office){
+     T.inspect({...example,draft:reply});
+     const restored=example.scan.restore(reply).text;
+     nodes.push(E('h3','Local review with original values'),E('pre',restored),warn('Compare every amount and statement with the original before a PM approves any private export.'))
+   }else nodes.push(info('Review the work in isolation. Do not run generated code or move it into a client project until a developer has checked it.'));
+   nodes.push(button('Back to applications',handoff));
+   modal('Try '+Trust.channels[k],nodes)
+ }
+ function handoff(){
+   const body=policy?.cert.body;
+   const ready=rows.length>0&&rows.every(r=>r.checked);
+   const nodes=[info(body?'Signed policy · '+body.code+' / '+(body.department||'Legacy')+' · revision '+body.version:'Try a fictional sample without an account. Real handoffs require a signed client policy from the Policy desk.')];
+   if(!ready)nodes.push(warn('Review each document and check its wording and omissions before preparing a request.'));
+   for(const [k,label] of Object.entries(Trust.channels)){
+     const mode=body?Trust.access(body,k):'blocked',enabled=mode!=='blocked'&&body.until>Date.now();
+     const card=E('div',null,'route');
+     card.append(E('strong',label),E('small',body?.until<=Date.now()?'Policy expired':Trust.modes[mode],enabled?'enabled':''));
+     if(enabled&&ready)card.append(button('Prepare for '+label,()=>confirmRelease(k)));
+     if(!body)card.append(button('Try a sample',()=>tour(k)));
+     nodes.push(card)
+   }
+   if(body)nodes.push(button('Open an approved pass',()=>{
+     const f=file('.bvpass');
+     modal('Verify the approved copy',[field('Pass for the current policy',f)],'Verify and open',async()=>{
+       const valid=stamp(),packet=await json(f,400000);
+       ok(Trust.stable(policy.cert)===Trust.stable(packet.cert),'This pass is for a different policy.');
+       await Trust.validateRelease(packet.cert,packet.release,packet.approval,policy.cert.pub);
+       const r=packet.release;
+       ok(Object.hasOwn(Trust.channels,r.provider)&&Object.hasOwn(T.tasks,r.task)&&r.instruction===T.tasks[r.task][1],'Unknown task.');valid();signedCopy(packet)
+     })
+   }));
+   nodes.push(info('Claude and Codex use external services. This workspace never sends automatically. Keep unpublished results local.'));
+   modal('Use with AI',nodes)
+ }
+ on('handoff',handoff);
+ function confirmRelease(selected='local'){
    try{T.ruleCheck(rows)}catch(e){problem(e);return}
    const mode=select([['masked','Masked documents'],['removed','Remove values · generic labels'],...(profile.allowRestore?[['restored','Restored private documents']]:[])]);
-   const dest=select([['local','Local files only'],...Object.entries(policy?.cert.body.models||{}).map(([p,m])=>[p,p+' · '+m])]);
+   const dest=select([['local','Local files only'],...permittedChannels(),...Object.entries(policy?.cert.body.models||{}).map(([p,m])=>[p,'API · '+p+' · '+m])]);
+   dest.value=selected;
+   const task=select(Object.entries(T.tasks).map(([k,v])=>[k,v[0]])),taskField=field('Task',task);
+   if(['codex','claudeCode'].includes(selected))task.value='component';
    const author=input(preparer),pm=input(),key=file('.bvkey'),pw=input('','password'),consent=input('','checkbox'),view=E('pre'),alert=warn('');
    const refresh=()=>{
+     const channel=Object.hasOwn(Trust.channels,dest.value);
+     taskField.hidden=!channel;if(!channel)task.value='polish';
      if(dest.value!=='local')mode.value='masked';
      mode.disabled=dest.value!=='local';consent.checked=false;
-     view.textContent=dest.value==='local'?copyPreview(mode.value):T.guide+'\n\n'+rows.map(r=>r.draft).join('\n\n--- NEXT DOCUMENT ---\n\n');
-     alert.textContent=dest.value!=='local'?'Creates a signed, unencrypted request file. Only the separate gateway can send it.':mode.value==='restored'?'This output contains real values. Keep it on a restricted device.':'Review all text and omitted content. Output files are unencrypted. The ZIP contains a verification receipt.'
+     view.textContent=dest.value==='local'?copyPreview(mode.value):T.tasks[task.value][1]+'\n\n'+rows.map(r=>r.draft).join('\n\n--- NEXT DOCUMENT ---\n\n');
+     alert.textContent=channel?'Approve the exact masked prompt below. This creates a signed pass. No AI service is contacted.':dest.value!=='local'?'Creates a signed, unencrypted request file. Only the separate gateway can send it.':mode.value==='restored'?'This output contains real values. Keep it on a restricted device.':'Review all text and omitted content. Output files are unencrypted. The ZIP contains a verification receipt.'
    };
-   dest.onchange=mode.onchange=refresh;refresh();
-   const nodes=[duo(field('Destination',dest),field('Content',mode)),alert,view,
+   task.onchange=dest.onchange=mode.onchange=refresh;refresh();
+   const nodes=[duo(field('Destination',dest),field('Content',mode)),taskField,alert,view,
      info('The calculator, original filenames and lookup table stay out of the release. Formatting is rebuilt. Check every file visually.'),
      duo(field('Prepared by',author),field('Reviewed by',pm))];
    if(policy)nodes.push(duo(field('PM private key',key),field('Key passphrase',pw)));
@@ -353,28 +433,29 @@ search.placeholder='Search values or placeholders';
    modal('PM approval',nodes,policy?'Sign and prepare':'Approve and prepare',async()=>{
      ok(consent.checked,'The PM must confirm the review.');
      ok(author.value.trim() && pm.value.trim() && author.value.normalize('NFKC').trim().toLowerCase()!==pm.value.normalize('NFKC').trim().toLowerCase(),'Enter different preparer and reviewer names.');
-     const valid=stamp(),p=dest.value,m=mode.value,activePolicy=policy;
+     const valid=stamp(),p=dest.value,m=mode.value,taskId=task.value,activePolicy=policy;
      const reviewer=pm.value.trim(),authorName=author.value.trim();
      const nonce=crypto.randomUUID();
-     const release=await T.release(rows,profile,extra,m,p,activePolicy?.cert.body.models[p]||'',nonce);
+     const release=await T.release(rows,profile,extra,m,p,activePolicy?.cert.body.models[p]||'',nonce,taskId);
      let signature;
      const sign=async()=>{
-       valid();ok(dest.value===p&&mode.value===m&&consent.checked&&pm.value.trim()===reviewer&&author.value.trim()===authorName,'Review changed. Approve the current copy.');
+       valid();ok(task.value===taskId&&dest.value===p&&mode.value===m&&consent.checked&&pm.value.trim()===reviewer&&author.value.trim()===authorName,'Review changed. Approve the current copy.');
        signature=await Trust.approve(activePolicy,pin,release,await json(key,15000),pw.value);
        valid();return signature
      };
-     valid();ok(dest.value===p&&mode.value===m&&consent.checked&&pm.value.trim()===reviewer&&author.value.trim()===authorName,'Review changed. Approve the current copy.');
+     valid();ok(task.value===taskId&&dest.value===p&&mode.value===m&&consent.checked&&pm.value.trim()===reviewer&&author.value.trim()===authorName,'Review changed. Approve the current copy.');
      preparer=author.value.trim();
      if(p!=='local'){
        await sign();ok(activePolicy&&signature,'A signed policy is required.');
        const packet={cert:activePolicy.cert,release,approval:signature};
+       if(Object.hasOwn(Trust.channels,p)){signedCopy(packet);return}
        modal('Signed request prepared',[warn('This is a masked, unencrypted handoff file. No request has been sent.'),info('Destination · '+p+' / '+release.model),E('pre',release.text)],'Save .bvrequest',()=>{saveJSON('Approved.bvrequest',packet);close()});return
      }
      const result=await T.build(rows,m,activePolicy?.cert,async inventory=>{
        release.inventory=inventory;
        return {release,approval:await sign()}
      });valid();
-     ok(dest.value===p&&mode.value===m&&consent.checked&&pm.value.trim()===reviewer&&author.value.trim()===authorName,'Review changed. Approve the current copy.');
+     ok(task.value===taskId&&dest.value===p&&mode.value===m&&consent.checked&&pm.value.trim()===reviewer&&author.value.trim()===authorName,'Review changed. Approve the current copy.');
      if(signature)await Trust.validateRelease(activePolicy.cert,release,signature,activePolicy.cert.pub);
      valid();previous=result.hash;prepared=nonce;$('receipt').hidden=false;
      const checks=result.report.counts.map(x=>'Document '+x.position+' · '+x.format.toUpperCase()+' · '+x.check);
@@ -396,7 +477,7 @@ search.placeholder='Search values or placeholders';
      })
    })
  }
- on('release',confirmRelease);on('receipt',()=>$('checkFile').click());
+ on('release',()=>confirmRelease());on('receipt',()=>$('checkFile').click());
  $('checkFile').onchange=async()=>{
    const f=$('checkFile').files[0];$('checkFile').value='';if(!f)return;
    const good=f.size<100000000&&previous&&await Trust.digest(new Uint8Array(await f.arrayBuffer()))===previous;
@@ -405,10 +486,10 @@ search.placeholder='Search values or placeholders';
  on('writer',()=>{
    const r=row();
    const consent=input('','checkbox');
+   if(policy?.cert.body.localWriter===false)return;
    modal('Local writing model',[info('Uses the browser’s built-in model only when already available. Review the masked input first. Keep editing manually if your device has no model.'),E('pre',r.draft),checkbox('I checked this masked copy and approve local editing.',consent)],'Polish locally',async()=>{
-     ok(consent.checked,'Review and confirm the input first.');T.inspect(r);
+     const valid=stamp();if(policy){const b=await Trust.verifyPolicy(policy,pin);valid();ok(b.localWriter!==false,'Local writing is disabled.')}ok(consent.checked,'Review and confirm the input first.');T.inspect(r);
      ok(r.scan.tokens.length&&r.draft.length<=6000,'Use a shorter masked draft with at least one match.');
-     const valid=stamp();
      abort?.abort();abort=new AbortController();
      const signal=abort.signal;
      const stop=setTimeout(()=>abort?.signal===signal&&abort.abort(),90000);
@@ -436,6 +517,7 @@ search.placeholder='Search values or placeholders';
    info('Review each source and the remaining context. Select a missed phrase in the left panel to mask it across the batch. Corrections to the source reset every review.'),
    info('The small multilingual model was trained with synthetic names and cues. It can miss people and organizations. OCR reads English. Check financial meaning, units, negative signs and cached formula values manually.'),
    info('Keep layout preserves selected structural properties. Graphics, macros, comments and source notes are omitted. Charts and hidden data require separate review.'),
+   info('Use with AI prepares a signed handoff for an approved company service. Never paste a pass, client source or key into AI. Starting a local coding tool can still send content to a provider.'),
    info('Local rules use a named PM attestation. Use Policy desk to issue signed rules and require an authorized PM key. External requests are disabled unless a signed policy lists a model.'),
    info('Save an encrypted project to resume. This workspace clears after 20 minutes of inactivity. Exports, browser records and system clipboard are separate.')
  ]));

@@ -1,6 +1,6 @@
 # Security and privacy
 
-BriefVeil Team 2.0 is a private, pre-production pilot. Use only fictional data. The app has not undergone independent security assessment. Keep external API sending disabled.
+BriefVeil 2.1 is a private, pre-production pilot. Use only fictional data. The app has not undergone independent security assessment. Keep external API sending disabled.
 
 ## What people must check
 
@@ -20,9 +20,16 @@ A reviewer can approve the wrong thing. Read the full source and the proposed ou
 - The Team page bundles its readers, local detection and English OCR. Its connection policy applies to the page, while browser services, extensions, system backups, OS swap and clipboard managers have their own behavior. The Mac app opens Team in a separate Safari session.
 - The default review uses typed names. Managed approval requires a policy signed by an administrator and a release signature from the designated PM key. The preparer name is self-declared. A signature proves key possession, with no guarantee that two distinct people reviewed the content.
 - The local registry checks the active policy version and revocations for requests that pass through it. A disconnected workstation has no live revocation channel. Other applications, ordinary file copies and local demonstration mode remain outside its enforcement.
-- The optional extension can stop selected pastes and drops. It cannot control manual typing, all file uploads, unsupported websites or other apps. Test it in a separate browser profile.
+- The optional extension can stop selected paste, drop, send and file selection events. It cannot control manual typing, all file uploads, unsupported websites or other apps. Test it in a separate browser profile.
 - The gateway is a separate command-line program. It has no background service. Its send path requires an approved API model, signed request, valid policy, matching digest, explicit enablement and a provider credential. Sending exposes the masked content and editing instruction to the selected provider. No live provider has been approved through this repository.
 - File readback and signatures protect against certain discrepancies. They cannot detect every disclosure, OCR error, wrong calculation, malicious document or misleading edit. Keep untrusted documents away from this pilot.
+
+## Claude and Codex pilot
+
+- The unencrypted application pass contains masked text and approval metadata. A pass can be reused while current. Grants are bound to the registered prompt, policy and application. A pass does not identify an individual recipient. Treat hashes of names and private phrases as sensitive.
+- Enforce client restrictions before opening a cloud product. The optional Claude inference endpoint sees requests after provider receipt. It checks supported events and cannot remove data already submitted.
+- Agent hooks cover a subset of events. A post-tool check cannot reverse side effects. Restrict the account, agent context, files, network and installed integrations separately. No agent should have access to originals, keys or writable policy state.
+- Log contents are minimized, local and unauthenticated. Other programs and infrastructure can retain prompts and metadata. Protect permissions, log retention and backups. The [setup guide](docs/COMPANY.md) describes failure handling and revocation.
 
 ## Reporting a problem
 

@@ -1,6 +1,6 @@
 {
   "name": "briefveil",
-  "version": "2.0.0-pilot.1",
+  "version": "2.1.0-pilot.1",
   "private": true,
   "description": "Review sensitive names and financial wording locally before any approved AI use.",
   "repository": "github:mikulgohil/briefveil",
@@ -8,12 +8,14 @@
     "node": ">=24"
   },
   "scripts": {
-    "test": "node --test test/engine.test.cjs test/workflow.test.cjs test/team.test.cjs",
+    "test": "node --test test/engine.test.cjs test/workflow.test.cjs test/team.test.cjs test/company.test.cjs",
     "build": "node windows/build.cjs",
     "build:mac": "bash mac/build.sh",
     "build:windows": "bash windows/build.sh",
     "build:extension": "node scripts/extension.cjs",
-    "test:documents": "node test/desktop.cjs .build/fixtures --team"
+    "test:documents": "node test/desktop.cjs .build/fixtures --team",
+    "build:company": "node scripts/company-kit.cjs",
+    "company": "node company/cli.cjs"
   },
   "dependencies": {
     "@tesseract.js-data/eng": "1.0.0",
