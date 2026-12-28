@@ -1,0 +1,12 @@
+{
+  "manifest_version":3,
+  "name":"BriefVeil Paste Guard",
+  "version":"2.0.0",
+  "description":"Stops sensitive pastes on supported AI chat pages. Uses local rules. No server or tracking.",
+  "content_scripts":[{
+    "matches":["https://chatgpt.com/*","https://chat.openai.com/*","https://claude.ai/*","https://gemini.google.com/*"],
+    "js":["mask.js","language.js","guard.js"],
+    "run_at":"document_start",
+    "all_frames":true
+  }]
+}

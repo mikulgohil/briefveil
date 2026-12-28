@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="@@POLICY@@">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>BriefVeil · Team workspace</title><style>@@CSS@@</style></head>
+<body spellcheck="false">
+<aside>
+<div class="brand"><svg aria-hidden="true" viewBox="0 0 38 38" width="34" height="34" fill="currentColor"><rect x="2" y="4" width="27" height="7" rx="3.5"/><rect x="2" y="15" width="34" height="7" rx="3.5"/><rect x="2" y="26" width="20" height="7" rx="3.5"/><circle cx="31" cy="29.5" r="3.5" fill="white"/></svg>BriefVeil</div>
+<div id="client"></div>
+<button id="project">Client rules<span>›</span></button>
+<button id="save">Save encrypted project</button><button id="resume">Open project</button>
+<hr>
+<button class="mint" id="open">Add documents<span>＋</span></button>
+<small>Word, Excel, PowerPoint, PDF, images, CSV and TXT</small>
+<button id="enter">Enter text</button><button id="scan">Scan PDF in English</button>
+<div class="files" id="files"></div>
+<button id="demo">Fictional sample batch</button>
+<hr>
+<button id="admin">Policy desk</button>
+<button id="help">Privacy &amp; help</button>
+<button id="clear">Clear workspace</button>
+<div class="local"><i></i>Local processing</div>
+</aside>
+<main>
+<header><div><h1 id="title">Review documents</h1><p id="subtitle">Check the extracted text and anything left out of the file.</p></div>
+<button id="receipt" hidden>Verify saved ZIP</button>
+<button id="release" class="primary" disabled>PM review <span>→</span></button></header>
+<div id="status" role="status" aria-live="polite">Opening the fictional example…</div>
+<section id="review">
+<div class="tools"><strong id="count"></strong>
+<button id="math">Check figures</button><button id="omit">Omit content</button><button id="add">Mask a phrase</button><button id="map">Replacements</button><button id="remove">Remove file</button></div>
+<div class="columns">
+<article><div class="bar">Extracted text<button id="edit">Edit source</button></div>
+<div class="paper" aria-label="Original extracted text. Select a phrase and press Alt M to mask it." tabindex="0" id="source" dir="auto"></div></article>
+<article class="tint"><div class="bar"><span id="rightTitle">Masked text</span><button id="previewToggle">Edit draft</button></div>
+<div class="paper" tabindex="0" id="preview" dir="auto"></div>
+<textarea id="draft" dir="auto" hidden aria-label="Edit masked draft" autocomplete="off" maxlength="220000"></textarea></article>
+</div>
+<div class="tools" id="metadata"><div id="checks"></div>
+<label>Export <select id="format" aria-label="Export format"><option value="txt">TXT</option><option value="docx">Word</option><option value="xlsx">Excel</option><option value="pptx">PowerPoint</option><option value="pdf">PDF</option></select></label>
+<label id="retain"><input type="checkbox" id="layout">Keep layout</label></div>
+<div id="alert" role="alert"></div>
+<footer><label><input type="checkbox" id="checked">I checked this file, its wording and omissions</label>
+<button id="reset">Reset draft</button><button id="writer">Polish locally</button><button id="reply">Import AI reply</button><button id="next" class="primary">Next file →</button></footer>
+</section>
+<section id="empty" hidden><h2>Start a client review</h2><p>Add up to 20 related documents, or try a fictional batch.</p><button id="new" class="primary">Choose files</button></section>
+</main>
+<dialog id="dialog"><h2 id="modalTitle"></h2><div id="panel"></div><p class="problem" role="alert" id="problem"></p>
+<div class="buttons"><button id="cancel">Close</button><button id="apply" class="primary">Apply</button></div></dialog>
+<input type="file" id="pick" hidden multiple><input id="checkFile" type="file" hidden accept=".zip">
+@@JS@@</body></html>

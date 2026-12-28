@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-__HASH__'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Project Brain · Masking studio</title>
+<link rel="icon" href="data:,">
+<style>/*STYLE*/</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+<symbol id="cloud" viewBox="0 0 24 24"><path d="m3 3 18 18M8 8a6 6 0 0 0-1.5 3.2A4.4 4.4 0 0 0 7 20h10M11 5a6.5 6.5 0 0 1 8 6 4.5 4.5 0 0 1 2.2 6"/></symbol>
+<symbol id="bin" viewBox="0 0 24 24"><path d="M3 6h18m-12 0V3h6v3m-10 0 1 15h12l1-15M10 10v7m4-7v7"/></symbol>
+<symbol id="edit" viewBox="0 0 24 24"><path d="m4 16 12-12a3 3 0 0 1 4 4L8 20l-5 1 1-5Zm10-10 4 4"/></symbol>
+<symbol id="doc" viewBox="0 0 24 24"><path d="M5 2h10l5 5v15H5zm9 0v6h6M9 12h7m-7 4h5"/></symbol>
+<symbol id="shield" viewBox="0 0 24 24"><path d="M12 2c2 2 6 3 9 4v5c0 5-5 9-9 11-4-2-9-6-9-11V6c3-1 7-2 9-4Z"/><path d="m8 12 3 3 5-6"/></symbol>
+<symbol id="key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="5"/><path d="M11.5 11.5 21 2m-5 5 3 3m-1-6 3 3"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+<symbol id="upload" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 15v6h16v-6"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+<symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.5 9a2.7 2.7 0 1 1 4 2.5Q12 12 12 14m0 3v.01"/></symbol>
+</svg>
+<header><div class="wrap nav">
+  <div class="brand"><svg class="logo" viewBox="0 0 36 36" aria-hidden="true"><rect x="2" y="3" width="25" height="6" rx="3"/><rect x="2" y="15" width="32" height="6" rx="3"/><rect x="2" y="27" width="17" height="6" rx="3"/><circle cx="27" cy="30" r="3"/></svg>Project Brain</div>
+  <span class="sectionName">Masking studio</span>
+  <span class="spacer"></span><span class="status"><svg><use href="#cloud"/></svg>Offline</span>
+  <button class="quiet" id="helpBtn" aria-label="How it works"><svg><use href="#help"/></svg><span>How it works</span></button>
+</div></header>
+<main class="wrap">
+<noscript>Enable JavaScript to run this local exercise.</noscript>
+<div class="hero">
+  <div><h1 id="title" tabindex="-1">Mask sensitive details</h1>
+  <p id="description">Use fictional data only. Review every highlighted value and look for details the rules missed.</p></div>
+  <button id="clear" aria-label="Clear session" class="subtle"><svg><use href="#bin"/></svg>Clear session</button>
+</div>
+<div id="maskView">
+<div class="tools">
+  <label for="sample">Example</label>
+  <select id="sample">
+    <option value="finance">Financial update</option>
+    <option value="bilingual">Arabic &amp; English</option>
+    <option value="table">Financial table</option>
+    <option value="mixed">Hindi &amp; Gujarati</option>
+    <option value="restricted">Blocked example</option>
+    <option value="custom">Your own example</option>
+  </select>
+  <button id="import" aria-label="Open TXT or CSV" class="subtle"><svg><use href="#upload"/></svg>Open TXT or CSV</button>
+  <input type="file" accept=".txt,.csv" hidden id="file">
+  <span class="spacer"></span>
+  <button id="add" class="outline"><svg><use href="#plus"/></svg><span id="phraseLabel">Mask a phrase</span></button>
+</div>
+<div class="sheet">
+  <section aria-label="Source document" class="paper">
+    <div class="cap"><h2><svg><use href="#doc"/></svg>Original text</h2>
+      <button id="editBtn" class="subtle"><svg><use href="#edit"/></svg>Edit</button>
+    </div>
+    <div id="original" class="readout" dir="auto"></div>
+    <div id="inputbox" hidden>
+      <textarea aria-label="Fictional text to mask" id="source" class="readout" placeholder="Type a fictional example or choose a sample above." dir="auto" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+      <div class="counter" id="length"></div>
+    </div>
+  </section>
+  <section aria-label="Masked content" class="paper tinted">
+    <div class="cap"><h2><svg><use href="#shield"/></svg>Masked preview</h2>
+      <label class="switch" title="Keep only the placeholders, in their original order"><input type="checkbox" id="only"><span></span>Hide context</label>
+    </div>
+    <div class="readout" id="masked" dir="auto"></div>
+    <p id="error" role="alert" class="notice" hidden></p>
+  </section>
+</div>
+<div class="summary">
+  <span id="count" role="status"></span>
+  <span class="spacer"></span><button id="mapping" class="outline"><svg><use href="#key"/></svg>View replacements</button>
+  <button id="next" class="primary">Try a local reply<svg><use href="#arrow"/></svg></button>
+</div>
+<div class="note"><svg><use href="#help"/></svg><div><strong id="tipTitle">Check the story, too.</strong> <span id="tip">A hidden name can still be inferred from a unique event. Use Hide context to remove the surrounding words.</span></div></div>
+</div>
+<div id="replyView" hidden>
+  <div class="tools"><button id="back" class="outline">← Back to masking</button><span class="spacer"></span><button id="reset" class="subtle">Reset draft</button></div>
+  <div class="sheet">
+    <section class="paper"><div class="cap"><h2><svg><use href="#edit"/></svg>Simulated reply</h2><small>Editable</small></div>
+    <textarea id="draft" class="readout" aria-label="Edit the simulated reply" dir="auto" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off"></textarea></section>
+    <section class="paper tinted"><div class="cap"><h2><svg><use href="#key"/></svg>Restored draft</h2><small id="resultStatus">Waiting</small></div>
+    <div class="readout muted" id="restored" dir="auto"></div><p id="reject" role="alert" class="notice" hidden></p></section>
+  </div>
+  <div class="summary"><span id="check" role="status">Keep the placeholders in their original order.</span><span class="spacer"></span><button class="primary" id="restore">Restore locally<svg><use href="#arrow"/></svg></button></div>
+  <div class="note"><svg><use href="#help"/></svg><div><strong>Check the meaning.</strong> The app checks the placeholder sequence. A rewritten sentence can still assign an amount to the wrong person or change a gain into a loss.</div></div>
+</div>
+<footer><span>Private prototype</span><span>No AI connection · No automatic saving</span></footer>
+</main>
+<dialog id="phraseDialog" aria-labelledby="phraseHeading">
+  <h2 id="phraseHeading">Mask additional phrases</h2>
+  <p>Add a fictional name, alias or entire sensitive phrase on each line. Matching ignores case and treats punctuation literally.</p>
+  <textarea id="phrases" rows="6" aria-label="Additional phrases" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" placeholder="One phrase per line"></textarea>
+  <p class="notice" id="phraseError" role="alert" hidden></p>
+  <div class="actions"><button class="outline" data-close>Cancel</button><button class="primary" id="apply">Apply masks</button></div>
+</dialog>
+<dialog id="mapDialog" aria-labelledby="mapHeading">
+  <h2 id="mapHeading">Local replacements</h2>
+  <p>Repeated values of the same type share a placeholder. Clear the session to remove this list from the app.</p>
+  <div class="scroll"><table><thead><tr><th>Original</th><th>Placeholder</th><th>Uses</th></tr></thead><tbody id="map"></tbody></table></div>
+  <div class="actions"><button class="primary" data-close>Done</button></div>
+</dialog>
+<dialog id="guide" aria-labelledby="guideHeading">
+  <h2 id="guideHeading">How it works</h2>
+  <p>This prototype runs a set of rules on this page. All examples must be invented. Use an offline browser profile without extensions or synced input tools.</p>
+  <ol><li>Choose a sample or edit the original. You can also open a small UTF-8 plain text or CSV file. Only the text is used.</li>
+  <li>Check for missed details. Rules look for common names, labels, email addresses, amounts, rates, dates and digits. Unusual names, written numbers, languages and context can be missed. Use <b>Mask a phrase</b> for exceptions.</li>
+  <li>Turn on <b>Hide context</b> to see only placeholders. Their types, counts and order still reveal information.</li>
+  <li>Try a simulated reply, edit the wording and restore locally. No AI is called. Calculations and factual checks stay with the reviewer.</li></ol>
+  <p>Changing examples clears custom phrases. Clear session removes the working text and replacements from this page. It cannot clear device history, backups or your original files.</p>
+  <div class="actions"><button class="primary" data-close>Got it</button></div>
+</dialog>
+<script>/*CODE*/</script>
+</body></html>
